@@ -1,0 +1,7 @@
+*
+!hosted-b/
+hosted-b/*
+!hosted-b/Dockerfile
+!hosted-b/requirements.txt
+!hosted-b/server.py
+!instructions.ko.txt
