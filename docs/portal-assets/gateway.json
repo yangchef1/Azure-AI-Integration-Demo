@@ -1,0 +1,309 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.43.8.12551",
+      "templateHash": "7246440026350611860"
+    }
+  },
+  "parameters": {
+    "apiClientId": {
+      "type": "string"
+    },
+    "apiEndpoint": {
+      "type": "string"
+    },
+    "agentAObjectId": {
+      "type": "string",
+      "defaultValue": "disabled-agent-A"
+    },
+    "agentBObjectId": {
+      "type": "string",
+      "defaultValue": "disabled-agent-B"
+    },
+    "reviewerObjectId": {
+      "type": "string",
+      "defaultValue": "disabled-human-review"
+    }
+  },
+  "variables": {
+    "$fxv#0": "<policies>\r\n  <inbound>\r\n    <validate-azure-ad-token tenant-id=\"__TENANT__\" output-token-variable-name=\"verified\" failed-validation-httpcode=\"401\" failed-validation-error-message=\"A demo API bearer token is required.\">\r\n      <audiences><audience>api://__API__</audience><audience>__API__</audience></audiences>\r\n    </validate-azure-ad-token>\r\n    <set-variable name=\"oid\" value=\"@(((Jwt)context.Variables[&quot;verified&quot;]).Claims.GetValueOrDefault(&quot;oid&quot;,&quot;&quot;))\" />\r\n    <set-variable name=\"apiName\" value=\"@(context.Api.Id.Split(';')[0])\" />\r\n    <set-variable name=\"review\" value=\"@((string)context.Variables[&quot;apiName&quot;] == &quot;cps-review&quot;)\" />\r\n    <set-variable name=\"mcpEntry\" value=\"@((string)context.Variables[&quot;apiName&quot;] == &quot;cps-plm-read&quot; || (string)context.Variables[&quot;apiName&quot;] == &quot;cps-plm-write&quot;)\" />\r\n    <set-variable name=\"writeSurface\" value=\"@((string)context.Variables[&quot;apiName&quot;] == &quot;cps-plm-write&quot; || ((string)context.Variables[&quot;apiName&quot;] == &quot;cps-plm&quot; &amp;&amp; context.Request.Method == &quot;POST&quot;))\" />\r\n    <set-variable name=\"slot\" value=\"@{\r\n      var oid = (string)context.Variables[&quot;oid&quot;];\r\n      if (oid == &quot;__PROJECT__&quot; || oid == &quot;__PROBE__&quot; || oid == &quot;__AGENT_A__&quot;) { return &quot;A&quot;; }\r\n      if (oid == &quot;__AGENT_B__&quot;) { return &quot;B&quot;; }\r\n      return &quot;denied&quot;;\r\n    }\" />\r\n    <choose>\r\n      <when condition=\"@((bool)context.Variables[&quot;review&quot;])\">\r\n        <choose>\r\n          <when condition=\"@((string)context.Variables[&quot;oid&quot;] != &quot;__REVIEWER__&quot; || !((Jwt)context.Variables[&quot;verified&quot;]).Claims.GetValueOrDefault(&quot;scp&quot;,&quot;&quot;).Split(' ').Contains(&quot;Ecr.Review&quot;))\">\r\n            <return-response><set-status code=\"403\" reason=\"Human reviewer required\" /></return-response>\r\n          </when>\r\n        </choose>\r\n        <set-header name=\"X-Cps-Reviewer-Token\" exists-action=\"override\"><value>@(context.Request.Headers.GetValueOrDefault(\"Authorization\",\"\").Substring(7))</value></set-header>\r\n      </when>\r\n      <otherwise>\r\n        <set-header name=\"X-Cps-Reviewer-Token\" exists-action=\"delete\" />\r\n        <choose>\r\n          <when condition=\"@((string)context.Variables[&quot;slot&quot;] == &quot;denied&quot; || ((bool)context.Variables[&quot;writeSurface&quot;] &amp;&amp; (string)context.Variables[&quot;oid&quot;] != &quot;__AGENT_A__&quot; &amp;&amp; (string)context.Variables[&quot;oid&quot;] != &quot;__AGENT_B__&quot;))\">\r\n            <return-response><set-status code=\"403\" reason=\"Demo role denied\" /></return-response>\r\n          </when>\r\n        </choose>\r\n        <set-header name=\"X-Cps-Agent\" exists-action=\"override\"><value>@((string)context.Variables[\"slot\"])</value></set-header>\r\n      </otherwise>\r\n    </choose>\r\n    <rate-limit-by-key calls=\"60\" renewal-period=\"60\" counter-key=\"@((string)context.Variables[&quot;oid&quot;])\" />\r\n    <choose>\r\n      <when condition=\"@(!(bool)context.Variables[&quot;mcpEntry&quot;])\">\r\n        <authentication-managed-identity resource=\"api://__API__\" />\r\n      </when>\r\n    </choose>\r\n  </inbound>\r\n  <backend><forward-request /></backend>\r\n  <outbound />\r\n  <on-error />\r\n</policies>\r\n",
+    "$fxv#1": "{\r\n  \"openapi\": \"3.1.0\",\r\n  \"info\": {\r\n    \"title\": \"CPS ERP\",\r\n    \"version\": \"1.0.0\"\r\n  },\r\n  \"paths\": {\r\n    \"/materials/{id}\": {\r\n      \"get\": {\r\n        \"tags\": [\r\n          \"ERP\"\r\n        ],\r\n        \"summary\": \"Material\",\r\n        \"operationId\": \"getMaterial\",\r\n        \"parameters\": [\r\n          {\r\n            \"name\": \"id\",\r\n            \"in\": \"path\",\r\n            \"required\": true,\r\n            \"schema\": {\r\n              \"type\": \"string\",\r\n              \"pattern\": \"^MAT-[0-9]{3}$\",\r\n              \"title\": \"Id\"\r\n            }\r\n          }\r\n        ],\r\n        \"responses\": {\r\n          \"200\": {\r\n            \"description\": \"Successful Response\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {}\r\n              }\r\n            }\r\n          },\r\n          \"422\": {\r\n            \"description\": \"Validation Error\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {\r\n                  \"$ref\": \"#/components/schemas/HTTPValidationError\"\r\n                }\r\n              }\r\n            }\r\n          }\r\n        }\r\n      }\r\n    },\r\n    \"/materials/{id}/alternates\": {\r\n      \"get\": {\r\n        \"tags\": [\r\n          \"ERP\"\r\n        ],\r\n        \"summary\": \"Alternates\",\r\n        \"operationId\": \"getAlternates\",\r\n        \"parameters\": [\r\n          {\r\n            \"name\": \"id\",\r\n            \"in\": \"path\",\r\n            \"required\": true,\r\n            \"schema\": {\r\n              \"type\": \"string\",\r\n              \"pattern\": \"^MAT-[0-9]{3}$\",\r\n              \"title\": \"Id\"\r\n            }\r\n          }\r\n        ],\r\n        \"responses\": {\r\n          \"200\": {\r\n            \"description\": \"Successful Response\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {}\r\n              }\r\n            }\r\n          },\r\n          \"422\": {\r\n            \"description\": \"Validation Error\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {\r\n                  \"$ref\": \"#/components/schemas/HTTPValidationError\"\r\n                }\r\n              }\r\n            }\r\n          }\r\n        }\r\n      }\r\n    }\r\n  },\r\n  \"components\": {\r\n    \"schemas\": {\r\n      \"HTTPValidationError\": {\r\n        \"properties\": {\r\n          \"detail\": {\r\n            \"items\": {\r\n              \"$ref\": \"#/components/schemas/ValidationError\"\r\n            },\r\n            \"type\": \"array\",\r\n            \"title\": \"Detail\"\r\n          }\r\n        },\r\n        \"type\": \"object\",\r\n        \"title\": \"HTTPValidationError\"\r\n      },\r\n      \"ValidationError\": {\r\n        \"properties\": {\r\n          \"loc\": {\r\n            \"items\": {\r\n              \"anyOf\": [\r\n                {\r\n                  \"type\": \"string\"\r\n                },\r\n                {\r\n                  \"type\": \"integer\"\r\n                }\r\n              ]\r\n            },\r\n            \"type\": \"array\",\r\n            \"title\": \"Location\"\r\n          },\r\n          \"msg\": {\r\n            \"type\": \"string\",\r\n            \"title\": \"Message\"\r\n          },\r\n          \"type\": {\r\n            \"type\": \"string\",\r\n            \"title\": \"Error Type\"\r\n          },\r\n          \"input\": {\r\n            \"title\": \"Input\"\r\n          },\r\n          \"ctx\": {\r\n            \"type\": \"object\",\r\n            \"title\": \"Context\"\r\n          }\r\n        },\r\n        \"type\": \"object\",\r\n        \"required\": [\r\n          \"loc\",\r\n          \"msg\",\r\n          \"type\"\r\n        ],\r\n        \"title\": \"ValidationError\"\r\n      }\r\n    }\r\n  }\r\n}\r\n",
+    "$fxv#2": "{\r\n  \"openapi\": \"3.1.0\",\r\n  \"info\": {\r\n    \"title\": \"CPS PLM\",\r\n    \"version\": \"1.0.0\"\r\n  },\r\n  \"paths\": {\r\n    \"/drawings/{id}/revisions\": {\r\n      \"get\": {\r\n        \"tags\": [\r\n          \"PLM\"\r\n        ],\r\n        \"summary\": \"Revisions\",\r\n        \"operationId\": \"getDrawingRevisions\",\r\n        \"parameters\": [\r\n          {\r\n            \"name\": \"id\",\r\n            \"in\": \"path\",\r\n            \"required\": true,\r\n            \"schema\": {\r\n              \"type\": \"string\",\r\n              \"pattern\": \"^DR-[0-9]{3}$\",\r\n              \"title\": \"Id\"\r\n            }\r\n          }\r\n        ],\r\n        \"responses\": {\r\n          \"200\": {\r\n            \"description\": \"Successful Response\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {}\r\n              }\r\n            }\r\n          },\r\n          \"422\": {\r\n            \"description\": \"Validation Error\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {\r\n                  \"$ref\": \"#/components/schemas/HTTPValidationError\"\r\n                }\r\n              }\r\n            }\r\n          }\r\n        }\r\n      }\r\n    },\r\n    \"/drawings/{id}/revisions/{rev}/bom\": {\r\n      \"get\": {\r\n        \"tags\": [\r\n          \"PLM\"\r\n        ],\r\n        \"summary\": \"Bom\",\r\n        \"operationId\": \"getBom\",\r\n        \"parameters\": [\r\n          {\r\n            \"name\": \"id\",\r\n            \"in\": \"path\",\r\n            \"required\": true,\r\n            \"schema\": {\r\n              \"type\": \"string\",\r\n              \"pattern\": \"^DR-[0-9]{3}$\",\r\n              \"title\": \"Id\"\r\n            }\r\n          },\r\n          {\r\n            \"name\": \"rev\",\r\n            \"in\": \"path\",\r\n            \"required\": true,\r\n            \"schema\": {\r\n              \"type\": \"string\",\r\n              \"pattern\": \"^[A-Z]$\",\r\n              \"title\": \"Rev\"\r\n            }\r\n          }\r\n        ],\r\n        \"responses\": {\r\n          \"200\": {\r\n            \"description\": \"Successful Response\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {}\r\n              }\r\n            }\r\n          },\r\n          \"422\": {\r\n            \"description\": \"Validation Error\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {\r\n                  \"$ref\": \"#/components/schemas/HTTPValidationError\"\r\n                }\r\n              }\r\n            }\r\n          }\r\n        }\r\n      }\r\n    },\r\n    \"/ecrs/{no}\": {\r\n      \"get\": {\r\n        \"tags\": [\r\n          \"PLM\"\r\n        ],\r\n        \"summary\": \"Ecr\",\r\n        \"operationId\": \"getEcr\",\r\n        \"parameters\": [\r\n          {\r\n            \"name\": \"no\",\r\n            \"in\": \"path\",\r\n            \"required\": true,\r\n            \"schema\": {\r\n              \"type\": \"string\",\r\n              \"pattern\": \"^ECR-DEMO-[0-9]{4,9}$\",\r\n              \"title\": \"No\"\r\n            }\r\n          }\r\n        ],\r\n        \"responses\": {\r\n          \"200\": {\r\n            \"description\": \"Successful Response\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {}\r\n              }\r\n            }\r\n          },\r\n          \"422\": {\r\n            \"description\": \"Validation Error\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {\r\n                  \"$ref\": \"#/components/schemas/HTTPValidationError\"\r\n                }\r\n              }\r\n            }\r\n          }\r\n        }\r\n      }\r\n    },\r\n    \"/ecrs\": {\r\n      \"post\": {\r\n        \"tags\": [\r\n          \"PLM\"\r\n        ],\r\n        \"summary\": \"Create Ecr\",\r\n        \"operationId\": \"createEcr\",\r\n        \"parameters\": [],\r\n        \"requestBody\": {\r\n          \"required\": true,\r\n          \"content\": {\r\n            \"application/json\": {\r\n              \"schema\": {\r\n                \"$ref\": \"#/components/schemas/Change\"\r\n              }\r\n            }\r\n          }\r\n        },\r\n        \"responses\": {\r\n          \"201\": {\r\n            \"description\": \"Successful Response\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {}\r\n              }\r\n            }\r\n          },\r\n          \"422\": {\r\n            \"description\": \"Validation Error\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {\r\n                  \"$ref\": \"#/components/schemas/HTTPValidationError\"\r\n                }\r\n              }\r\n            }\r\n          }\r\n        }\r\n      }\r\n    }\r\n  },\r\n  \"components\": {\r\n    \"schemas\": {\r\n      \"Change\": {\r\n        \"properties\": {\r\n          \"request_id\": {\r\n            \"type\": \"string\",\r\n            \"format\": \"uuid\",\r\n            \"title\": \"Request Id\"\r\n          },\r\n          \"drawing_id\": {\r\n            \"type\": \"string\",\r\n            \"pattern\": \"^DR-[0-9]{3}$\",\r\n            \"title\": \"Drawing Id\"\r\n          },\r\n          \"rev\": {\r\n            \"type\": \"string\",\r\n            \"pattern\": \"^[A-Z]$\",\r\n            \"title\": \"Rev\"\r\n          },\r\n          \"line_no\": {\r\n            \"type\": \"integer\",\r\n            \"maximum\": 9999.0,\r\n            \"minimum\": 1.0,\r\n            \"title\": \"Line No\"\r\n          },\r\n          \"from_id\": {\r\n            \"type\": \"string\",\r\n            \"pattern\": \"^MAT-[0-9]{3}$\",\r\n            \"title\": \"From Id\"\r\n          },\r\n          \"to_id\": {\r\n            \"type\": \"string\",\r\n            \"pattern\": \"^MAT-[0-9]{3}$\",\r\n            \"title\": \"To Id\"\r\n          },\r\n          \"evidence_ref\": {\r\n            \"type\": \"string\",\r\n            \"maxLength\": 300,\r\n            \"minLength\": 5,\r\n            \"title\": \"Evidence Ref\"\r\n          },\r\n          \"reason\": {\r\n            \"type\": \"string\",\r\n            \"maxLength\": 300,\r\n            \"minLength\": 1,\r\n            \"title\": \"Reason\"\r\n          }\r\n        },\r\n        \"additionalProperties\": false,\r\n        \"type\": \"object\",\r\n        \"required\": [\r\n          \"request_id\",\r\n          \"drawing_id\",\r\n          \"rev\",\r\n          \"line_no\",\r\n          \"from_id\",\r\n          \"to_id\",\r\n          \"evidence_ref\",\r\n          \"reason\"\r\n        ],\r\n        \"title\": \"Change\"\r\n      },\r\n      \"HTTPValidationError\": {\r\n        \"properties\": {\r\n          \"detail\": {\r\n            \"items\": {\r\n              \"$ref\": \"#/components/schemas/ValidationError\"\r\n            },\r\n            \"type\": \"array\",\r\n            \"title\": \"Detail\"\r\n          }\r\n        },\r\n        \"type\": \"object\",\r\n        \"title\": \"HTTPValidationError\"\r\n      },\r\n      \"ValidationError\": {\r\n        \"properties\": {\r\n          \"loc\": {\r\n            \"items\": {\r\n              \"anyOf\": [\r\n                {\r\n                  \"type\": \"string\"\r\n                },\r\n                {\r\n                  \"type\": \"integer\"\r\n                }\r\n              ]\r\n            },\r\n            \"type\": \"array\",\r\n            \"title\": \"Location\"\r\n          },\r\n          \"msg\": {\r\n            \"type\": \"string\",\r\n            \"title\": \"Message\"\r\n          },\r\n          \"type\": {\r\n            \"type\": \"string\",\r\n            \"title\": \"Error Type\"\r\n          },\r\n          \"input\": {\r\n            \"title\": \"Input\"\r\n          },\r\n          \"ctx\": {\r\n            \"type\": \"object\",\r\n            \"title\": \"Context\"\r\n          }\r\n        },\r\n        \"type\": \"object\",\r\n        \"required\": [\r\n          \"loc\",\r\n          \"msg\",\r\n          \"type\"\r\n        ],\r\n        \"title\": \"ValidationError\"\r\n      }\r\n    }\r\n  }\r\n}\r\n",
+    "$fxv#3": "{\r\n  \"openapi\": \"3.1.0\",\r\n  \"info\": {\r\n    \"title\": \"CPS Human\",\r\n    \"version\": \"1.0.0\"\r\n  },\r\n  \"paths\": {\r\n    \"/decisions/{pendingId}\": {\r\n      \"post\": {\r\n        \"tags\": [\r\n          \"Human\"\r\n        ],\r\n        \"summary\": \"Decision\",\r\n        \"operationId\": \"recordDecision\",\r\n        \"parameters\": [\r\n          {\r\n            \"name\": \"pendingId\",\r\n            \"in\": \"path\",\r\n            \"required\": true,\r\n            \"schema\": {\r\n              \"type\": \"string\",\r\n              \"format\": \"uuid\",\r\n              \"title\": \"Pendingid\"\r\n            }\r\n          }\r\n        ],\r\n        \"requestBody\": {\r\n          \"required\": true,\r\n          \"content\": {\r\n            \"application/json\": {\r\n              \"schema\": {\r\n                \"$ref\": \"#/components/schemas/Decision\"\r\n              }\r\n            }\r\n          }\r\n        },\r\n        \"responses\": {\r\n          \"200\": {\r\n            \"description\": \"Successful Response\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {}\r\n              }\r\n            }\r\n          },\r\n          \"422\": {\r\n            \"description\": \"Validation Error\",\r\n            \"content\": {\r\n              \"application/json\": {\r\n                \"schema\": {\r\n                  \"$ref\": \"#/components/schemas/HTTPValidationError\"\r\n                }\r\n              }\r\n            }\r\n          }\r\n        }\r\n      }\r\n    }\r\n  },\r\n  \"components\": {\r\n    \"schemas\": {\r\n      \"Change\": {\r\n        \"properties\": {\r\n          \"request_id\": {\r\n            \"type\": \"string\",\r\n            \"format\": \"uuid\",\r\n            \"title\": \"Request Id\"\r\n          },\r\n          \"drawing_id\": {\r\n            \"type\": \"string\",\r\n            \"pattern\": \"^DR-[0-9]{3}$\",\r\n            \"title\": \"Drawing Id\"\r\n          },\r\n          \"rev\": {\r\n            \"type\": \"string\",\r\n            \"pattern\": \"^[A-Z]$\",\r\n            \"title\": \"Rev\"\r\n          },\r\n          \"line_no\": {\r\n            \"type\": \"integer\",\r\n            \"maximum\": 9999.0,\r\n            \"minimum\": 1.0,\r\n            \"title\": \"Line No\"\r\n          },\r\n          \"from_id\": {\r\n            \"type\": \"string\",\r\n            \"pattern\": \"^MAT-[0-9]{3}$\",\r\n            \"title\": \"From Id\"\r\n          },\r\n          \"to_id\": {\r\n            \"type\": \"string\",\r\n            \"pattern\": \"^MAT-[0-9]{3}$\",\r\n            \"title\": \"To Id\"\r\n          },\r\n          \"evidence_ref\": {\r\n            \"type\": \"string\",\r\n            \"maxLength\": 300,\r\n            \"minLength\": 5,\r\n            \"title\": \"Evidence Ref\"\r\n          },\r\n          \"reason\": {\r\n            \"type\": \"string\",\r\n            \"maxLength\": 300,\r\n            \"minLength\": 1,\r\n            \"title\": \"Reason\"\r\n          }\r\n        },\r\n        \"additionalProperties\": false,\r\n        \"type\": \"object\",\r\n        \"required\": [\r\n          \"request_id\",\r\n          \"drawing_id\",\r\n          \"rev\",\r\n          \"line_no\",\r\n          \"from_id\",\r\n          \"to_id\",\r\n          \"evidence_ref\",\r\n          \"reason\"\r\n        ],\r\n        \"title\": \"Change\"\r\n      },\r\n      \"Decision\": {\r\n        \"properties\": {\r\n          \"change\": {\r\n            \"$ref\": \"#/components/schemas/Change\"\r\n          },\r\n          \"approved\": {\r\n            \"type\": \"boolean\",\r\n            \"title\": \"Approved\"\r\n          },\r\n          \"agent\": {\r\n            \"type\": \"string\",\r\n            \"enum\": [\r\n              \"A\",\r\n              \"B\"\r\n            ],\r\n            \"title\": \"Agent\"\r\n          }\r\n        },\r\n        \"additionalProperties\": false,\r\n        \"type\": \"object\",\r\n        \"required\": [\r\n          \"change\",\r\n          \"approved\",\r\n          \"agent\"\r\n        ],\r\n        \"title\": \"Decision\"\r\n      },\r\n      \"HTTPValidationError\": {\r\n        \"properties\": {\r\n          \"detail\": {\r\n            \"items\": {\r\n              \"$ref\": \"#/components/schemas/ValidationError\"\r\n            },\r\n            \"type\": \"array\",\r\n            \"title\": \"Detail\"\r\n          }\r\n        },\r\n        \"type\": \"object\",\r\n        \"title\": \"HTTPValidationError\"\r\n      },\r\n      \"ValidationError\": {\r\n        \"properties\": {\r\n          \"loc\": {\r\n            \"items\": {\r\n              \"anyOf\": [\r\n                {\r\n                  \"type\": \"string\"\r\n                },\r\n                {\r\n                  \"type\": \"integer\"\r\n                }\r\n              ]\r\n            },\r\n            \"type\": \"array\",\r\n            \"title\": \"Location\"\r\n          },\r\n          \"msg\": {\r\n            \"type\": \"string\",\r\n            \"title\": \"Message\"\r\n          },\r\n          \"type\": {\r\n            \"type\": \"string\",\r\n            \"title\": \"Error Type\"\r\n          },\r\n          \"input\": {\r\n            \"title\": \"Input\"\r\n          },\r\n          \"ctx\": {\r\n            \"type\": \"object\",\r\n            \"title\": \"Context\"\r\n          }\r\n        },\r\n        \"type\": \"object\",\r\n        \"required\": [\r\n          \"loc\",\r\n          \"msg\",\r\n          \"type\"\r\n        ],\r\n        \"title\": \"ValidationError\"\r\n      }\r\n    }\r\n  }\r\n}\r\n",
+    "prefix": "[resourceGroup().tags['azd-env-name']]",
+    "label": "[format('{0}-{1}', variables('prefix'), take(uniqueString(resourceGroup().id), 7))]",
+    "noPayload": {
+      "body": {
+        "bytes": 0
+      },
+      "headers": []
+    },
+    "imports": [
+      {
+        "id": "cps-erp",
+        "path": "erp",
+        "spec": "[variables('$fxv#1')]"
+      },
+      {
+        "id": "cps-plm",
+        "path": "plm",
+        "spec": "[variables('$fxv#2')]"
+      },
+      {
+        "id": "cps-review",
+        "path": "review",
+        "spec": "[variables('$fxv#3')]"
+      }
+    ],
+    "servers": [
+      "plm-read",
+      "plm-write"
+    ],
+    "tools": [
+      {
+        "server": 0,
+        "op": "getDrawingRevisions",
+        "description": "도면 상태 및 개정 이력 읽기"
+      },
+      {
+        "server": 0,
+        "op": "getBom",
+        "description": "확정한 도면 개정에 대한 BOM 행 읽기"
+      },
+      {
+        "server": 0,
+        "op": "getEcr",
+        "description": "등록 번호로 ECR 읽기"
+      },
+      {
+        "server": 1,
+        "op": "createEcr",
+        "description": "사람이 승인한 동일한 변경을 ECR로 등록"
+      }
+    ]
+  },
+  "resources": [
+    {
+      "type": "Microsoft.ApiManagement/service/policies",
+      "apiVersion": "2024-05-01",
+      "name": "[format('{0}/{1}', format('apim-{0}', variables('label')), 'policy')]",
+      "properties": {
+        "format": "rawxml",
+        "value": "[replace(replace(replace(replace(replace(replace(replace(variables('$fxv#0'), '__TENANT__', tenant().tenantId), '__API__', parameters('apiClientId')), '__PROJECT__', reference(resourceId('Microsoft.CognitiveServices/accounts/projects', format('ai-{0}', variables('label')), 'design'), '2025-06-01', 'full').identity.principalId), '__PROBE__', reference(resourceId('Microsoft.Resources/deployments', 'stage-d-check-job'), '2025-04-01').outputs.principalId.value), '__AGENT_A__', parameters('agentAObjectId')), '__AGENT_B__', parameters('agentBObjectId')), '__REVIEWER__', parameters('reviewerObjectId'))]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'stage-d-check-job')]"
+      ]
+    },
+    {
+      "type": "Microsoft.ApiManagement/service/loggers",
+      "apiVersion": "2024-05-01",
+      "name": "[format('{0}/{1}', format('apim-{0}', variables('label')), 'cps-insights')]",
+      "properties": {
+        "loggerType": "applicationInsights",
+        "resourceId": "[resourceId('Microsoft.Insights/components', format('appi-{0}', variables('label')))]",
+        "credentials": {
+          "connectionString": "[reference(resourceId('Microsoft.Insights/components', format('appi-{0}', variables('label'))), '2020-02-02').ConnectionString]",
+          "identityClientId": "SystemAssigned"
+        },
+        "isBuffered": true
+      }
+    },
+    {
+      "type": "Microsoft.ApiManagement/service/diagnostics",
+      "apiVersion": "2024-05-01",
+      "name": "[format('{0}/{1}', format('apim-{0}', variables('label')), 'applicationinsights')]",
+      "properties": {
+        "loggerId": "[resourceId('Microsoft.ApiManagement/service/loggers', format('apim-{0}', variables('label')), 'cps-insights')]",
+        "alwaysLog": "allErrors",
+        "verbosity": "information",
+        "logClientIp": false,
+        "sampling": {
+          "samplingType": "fixed",
+          "percentage": 100
+        },
+        "frontend": {
+          "request": "[variables('noPayload')]",
+          "response": "[variables('noPayload')]"
+        },
+        "backend": {
+          "request": "[variables('noPayload')]",
+          "response": "[variables('noPayload')]"
+        },
+        "httpCorrelationProtocol": "W3C"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ApiManagement/service/loggers', format('apim-{0}', variables('label')), 'cps-insights')]"
+      ]
+    },
+    {
+      "copy": {
+        "name": "rest",
+        "count": "[length(variables('imports'))]",
+        "mode": "serial",
+        "batchSize": 1
+      },
+      "type": "Microsoft.ApiManagement/service/apis",
+      "apiVersion": "2024-05-01",
+      "name": "[format('{0}/{1}', format('apim-{0}', variables('label')), variables('imports')[copyIndex()].id)]",
+      "properties": {
+        "displayName": "[variables('imports')[copyIndex()].id]",
+        "path": "[variables('imports')[copyIndex()].path]",
+        "serviceUrl": "[format('{0}/{1}', parameters('apiEndpoint'), variables('imports')[copyIndex()].path)]",
+        "protocols": [
+          "https"
+        ],
+        "subscriptionRequired": false,
+        "format": "openapi+json",
+        "value": "[variables('imports')[copyIndex()].spec]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ApiManagement/service/policies', format('apim-{0}', variables('label')), 'policy')]",
+        "[resourceId('Microsoft.ApiManagement/service/diagnostics', format('apim-{0}', variables('label')), 'applicationinsights')]"
+      ]
+    },
+    {
+      "copy": {
+        "name": "mcp",
+        "count": "[length(variables('servers'))]",
+        "mode": "serial",
+        "batchSize": 1
+      },
+      "type": "Microsoft.ApiManagement/service/apis",
+      "apiVersion": "2025-09-01-preview",
+      "name": "[format('{0}/{1}', format('apim-{0}', variables('label')), format('cps-{0}', variables('servers')[copyIndex()]))]",
+      "properties": {
+        "type": "mcp",
+        "displayName": "[variables('servers')[copyIndex()]]",
+        "path": "[variables('servers')[copyIndex()]]",
+        "protocols": [
+          "https"
+        ],
+        "subscriptionRequired": false
+      },
+      "dependsOn": [
+        "rest"
+      ]
+    },
+    {
+      "copy": {
+        "name": "bindings",
+        "count": "[length(variables('tools'))]",
+        "mode": "serial",
+        "batchSize": 1
+      },
+      "type": "Microsoft.ApiManagement/service/apis/tools",
+      "apiVersion": "2025-09-01-preview",
+      "name": "[format('{0}/{1}/{2}', format('apim-{0}', variables('label')), format('cps-{0}', variables('servers')[variables('tools')[copyIndex()].server]), variables('tools')[copyIndex()].op)]",
+      "properties": {
+        "displayName": "[variables('tools')[copyIndex()].op]",
+        "description": "[variables('tools')[copyIndex()].description]",
+        "operationId": "[format('{0}/operations/{1}', resourceId('Microsoft.ApiManagement/service/apis', format('apim-{0}', variables('label')), variables('imports')[1].id), variables('tools')[copyIndex()].op)]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ApiManagement/service/apis', format('apim-{0}', variables('label')), format('cps-{0}', variables('servers')[variables('tools')[copyIndex()].server]))]",
+        "[resourceId('Microsoft.ApiManagement/service/apis', format('apim-{0}', variables('label')), variables('imports')[1].id)]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "stage-d-check-job",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "apiClientId": {
+            "value": "[parameters('apiClientId')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.43.8.12551",
+              "templateHash": "8017423294504454381"
+            }
+          },
+          "parameters": {
+            "apiClientId": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "$fxv#0": "\"\"\"Fixed read-only MCP contract check in an isolated manual job. No tokens in logs.\"\"\"\r\nimport json\r\nimport os\r\nimport sys\r\nimport re\r\nfrom urllib.error import HTTPError\r\nfrom urllib.request import Request, urlopen\r\n\r\n\r\ndef main():\r\n    endpoint = os.environ[\"DEMO_GATEWAY\"] + \"/plm-read/mcp\"\r\n    token = json.load(urlopen(Request(\r\n        os.environ[\"IDENTITY_ENDPOINT\"]+\"?api-version=2019-08-01&resource=api%3A%2F%2F\"+os.environ[\"DEMO_API_APP_ID\"],\r\n        headers={\"X-IDENTITY-HEADER\":os.environ[\"IDENTITY_HEADER\"]}),timeout=20))[\"access_token\"]\r\n    headers = {\"Authorization\":\"Bearer \"+token,\"Content-Type\":\"application/json\",\"Accept\":\"application/json, text/event-stream\"}\r\n    try:\r\n        request = Request(os.environ[\"DEMO_GATEWAY\"]+\"/plm/drawings/DR-410/revisions/C/bom\",headers={\"Authorization\":\"Bearer \"+token})\r\n        with urlopen(request,timeout=70) as direct:\r\n            print(f\"REST_BOM http={direct.status} rows={len(json.load(direct))}\", flush=True)\r\n    except HTTPError as exc:\r\n        print(f\"REST_BOM http={exc.code}\",flush=True)\r\n    except TimeoutError:\r\n        print(\"REST_BOM timeout\",flush=True)\r\n    def rpc(method, params, number=None):\r\n        msg = {\"jsonrpc\":\"2.0\",\"method\":method,\"params\":params}\r\n        if number is not None:\r\n            msg[\"id\"] = number\r\n        try:\r\n            with urlopen(Request(endpoint,data=json.dumps(msg).encode(),headers=headers),timeout=45) as resp:\r\n                if resp.headers.get(\"Mcp-Session-Id\"):\r\n                    headers[\"Mcp-Session-Id\"] = resp.headers[\"Mcp-Session-Id\"]\r\n                if number is None or resp.status == 202:\r\n                    return None\r\n                if \"text/event-stream\" in resp.headers.get(\"Content-Type\",\"\"):\r\n                    for raw in resp:\r\n                        if raw.startswith(b\"data:\"):\r\n                            candidate=json.loads(raw[5:])\r\n                            if candidate.get(\"id\")==number:\r\n                                body=candidate\r\n                                break\r\n                    else:\r\n                        raise RuntimeError(\"incomplete MCP stream\")\r\n                else:\r\n                    body=json.load(resp)\r\n        except HTTPError as exc:\r\n            raise RuntimeError(f\"{method}: HTTP {exc.code}\") from None\r\n        if \"error\" in body:\r\n            raise RuntimeError(f\"{method}: MCP error {body['error'].get('code')}\")\r\n        return body[\"result\"]\r\n    init = rpc(\"initialize\",{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"cps-read-check\",\"version\":\"1\"}},1)\r\n    headers[\"MCP-Protocol-Version\"]=init[\"protocolVersion\"]\r\n    rpc(\"notifications/initialized\",{})\r\n    tools=rpc(\"tools/list\",{},2)[\"tools\"]\r\n    names={t[\"name\"] for t in tools}\r\n    if names!={\"getDrawingRevisions\",\"getBom\",\"getEcr\"}:\r\n        raise RuntimeError(\"read surface mismatch: \"+\",\".join(sorted(names)))\r\n    schema=next(t[\"inputSchema\"] for t in tools if t[\"name\"]==\"getBom\")\r\n    print(\"MCP_LIST names=\"+\",\".join(sorted(names))+\" getBom_field_names=\"+\",\".join(schema.get(\"properties\",{})),flush=True)\r\n    result=rpc(\"tools/call\",{\"name\":\"getBom\",\"arguments\":{\"id\":\"DR-410\",\"rev\":\"C\"}},3)\r\n    data=json.dumps(result)\r\n    if result.get(\"isError\") or not all(s in data for s in (\"MAT-110\",\"MAT-310\")):\r\n        codes=sorted(set(re.findall(r\"(?<!\\d)(?:400|401|403|404|405|409|422|429|500|502|503|504)(?!\\d)\",data)))\r\n        raise RuntimeError(\"getBom: no confirmed bill of materials; HTTP hints=\"+\",\".join(codes)+\"; flags=\"+\r\n                           \",\".join(k for k in (\"unauthorized\",\"forbidden\",\"not found\",\"required\",\"backend\",\"invalid\",\"Internal Server Error\",\"timeout\") if k.lower() in data.lower()))\r\n    print(\"MCP_OK tools=getBom,getDrawingRevisions,getEcr getBom=DR-410/C:MAT-110,MAT-310\",flush=True)\r\n\r\n\r\nif __name__==\"__main__\":\r\n    try:\r\n        main()\r\n    except (RuntimeError, TimeoutError, KeyError) as error:\r\n        print(\"MCP_CHECK_FAILED\",type(error).__name__,str(error)[:240],file=sys.stderr,flush=True)\r\n        sys.exit(1)\r\n",
+            "prefix": "[resourceGroup().tags['azd-env-name']]",
+            "label": "[format('{0}-{1}', variables('prefix'), take(uniqueString(resourceGroup().id), 7))]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.App/jobs",
+              "apiVersion": "2024-03-01",
+              "name": "cps-mcp-read-check",
+              "location": "[resourceGroup().location]",
+              "tags": "[resourceGroup().tags]",
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "properties": {
+                "environmentId": "[resourceId('Microsoft.App/managedEnvironments', format('cae-{0}', variables('label')))]",
+                "workloadProfileName": "Consumption",
+                "configuration": {
+                  "triggerType": "Manual",
+                  "replicaTimeout": 180,
+                  "replicaRetryLimit": 0,
+                  "manualTriggerConfig": {
+                    "parallelism": 1,
+                    "replicaCompletionCount": 1
+                  }
+                },
+                "template": {
+                  "containers": [
+                    {
+                      "name": "check",
+                      "image": "mcr.microsoft.com/azure-cli:2.93.0",
+                      "command": [
+                        "python3",
+                        "-c"
+                      ],
+                      "args": [
+                        "[variables('$fxv#0')]"
+                      ],
+                      "resources": {
+                        "cpu": "[json('0.25')]",
+                        "memory": "0.5Gi"
+                      },
+                      "env": [
+                        {
+                          "name": "DEMO_API_APP_ID",
+                          "value": "[parameters('apiClientId')]"
+                        },
+                        {
+                          "name": "DEMO_GATEWAY",
+                          "value": "[reference(resourceId('Microsoft.ApiManagement/service', format('apim-{0}', variables('label'))), '2024-05-01').gatewayUrl]"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "principalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.App/jobs', 'cps-mcp-read-check'), '2024-03-01', 'full').identity.principalId]"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.43.8.12551",
+      "templateHash": "11904632722734385240"
+    }
+  },
+  "parameters": {
+    "apiClientId": {
+      "type": "string"
+    },
+    "imageDigest": {
+      "type": "string"
+    },
+    "reviewerObjectIds": {
+      "type": "array",
+      "defaultValue": []
+    }
+  },
+  "variables": {
+    "prefix": "[resourceGroup().tags['azd-env-name']]",
+    "suffix": "[uniqueString(resourceGroup().id)]",
+    "label": "[format('{0}-{1}', variables('prefix'), take(variables('suffix'), 7))]",
+    "shortName": "[format('{0}{1}', variables('prefix'), take(variables('suffix'), 10))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "cps-mock",
+      "location": "[resourceGroup().location]",
+      "tags": "[resourceGroup().tags]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-mock-{0}', variables('label'))))]": {}
+        }
+      },
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', format('cae-{0}', variables('label')))]",
+        "workloadProfileName": "Consumption",
+        "configuration": {
+          "activeRevisionsMode": "Single",
+          "ingress": {
+            "external": true,
+            "allowInsecure": false,
+            "targetPort": 8000,
+            "transport": "auto"
+          },
+          "registries": [
+            {
+              "server": "[reference(resourceId('Microsoft.ContainerRegistry/registries', format('cr{0}', variables('shortName'))), '2023-07-01').loginServer]",
+              "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-mock-{0}', variables('label')))]"
+            }
+          ]
+        },
+        "template": {
+          "scale": {
+            "minReplicas": 0,
+            "maxReplicas": 1
+          },
+          "containers": [
+            {
+              "name": "mock",
+              "image": "[format('{0}/cps-mock@{1}', reference(resourceId('Microsoft.ContainerRegistry/registries', format('cr{0}', variables('shortName'))), '2023-07-01').loginServer, parameters('imageDigest'))]",
+              "resources": {
+                "cpu": "[json('0.5')]",
+                "memory": "1Gi"
+              },
+              "env": [
+                {
+                  "name": "AZURE_CLIENT_ID",
+                  "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-mock-{0}', variables('label'))), '2023-01-31').clientId]"
+                },
+                {
+                  "name": "DEMO_TENANT_ID",
+                  "value": "[tenant().tenantId]"
+                },
+                {
+                  "name": "DEMO_API_APP_ID",
+                  "value": "[parameters('apiClientId')]"
+                },
+                {
+                  "name": "DEMO_APIM_OID",
+                  "value": "[reference(resourceId('Microsoft.ApiManagement/service', format('apim-{0}', variables('label'))), '2024-05-01', 'full').identity.principalId]"
+                },
+                {
+                  "name": "DEMO_STORAGE_NAME",
+                  "value": "[format('st{0}', variables('shortName'))]"
+                },
+                {
+                  "name": "DEMO_REVIEWER_OIDS",
+                  "value": "[join(parameters('reviewerObjectIds'), ',')]"
+                }
+              ],
+              "probes": [
+                {
+                  "type": "Readiness",
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "hostname": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.App/containerApps', 'cps-mock'), '2024-03-01').configuration.ingress.fqdn]"
+    }
+  }
+}

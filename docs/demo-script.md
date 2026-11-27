@@ -1,0 +1,16 @@
+# 진행자용 데모 대본 — S1 → S4 → S5 → S8 → App Insights → 평가 결과
+
+**[데모 시간] = 15분을 기본값으로 가정**했다. 요청에 분 수가 없으므로 확정된 일정은 아니다. 다른 길이 `T`분이면 아래 구간의 길이 `2:4:3:2:2:2`를 `T/15`배로 조정한다. 승인자를 기다리느라 다음 구간을 넘기지 않는다.
+
+**이번 시연의 기본은 ‘증거 화면’이다.** [점검표](./portal-check.md)의 사용자 확인 결과 42칸은 작성 시 비어 있었다. 16시 조회에서 KB·Toolbox·A/B는 없었고 실제 A/B 평가는 0/50이었다. 아래 ‘라이브’ 화면은 **새 환경에서 사전 검증했을 때만** 연다. 그렇지 않으면 처음부터 오른쪽 화면을 열고 어떤 증거인지 설명한다.
+
+| 시간 / 단계 | 보여줄 화면 (라이브 전제) | 말할 내용 — 줄당 한 문장 | 실패·미배포 시 바로 보여줄 대체 화면 |
+|---|---|---|---|
+| **00:00–02:00 · S1** | `Foundry → Build → Agents`의 검증된 A 또는 B. “현행 견본 라벨의 최소 인쇄 여백은?” → 인용 → Word 인쇄판 p.3 | ① “정답 숫자뿐 아니라 어느 개정의 어느 표가 근거인지 확인합니다.”<br>② “기준선은 Rev.C §4.2 표 4의 6 mm 이상이고, 지금은 원본과 답이 같은 쪽을 가리키는지가 관건입니다.” | [Rev.C 인쇄본](../data/docs/rendered/DG-LBL-01_C.pdf) **p.3**과 [색인 상태](./index-results.md)를 나란히 띄운다. “문서에 적힌 값이며 라이브 에이전트 답은 아직 없습니다.” |
+| **02:00–06:00 · S4** | 같은 슬롯에서 `DR-410` 최신 승인 Rev → BOM → 자재·대체 후보 → 기준서 허용 조건을 한 번에 질문. `Build → Agents → Traces`에서 순서를 본다. | ① “문자가 더 큰 D는 초안이므로 현행 C의 BOM 10번 행 MAT-110에서 시작합니다.”<br>② “MAT-111은 18일을 7일로 줄이지만 F42·BL 동일과 QA 샘플 합격이 모두 있어야 대체 가능합니다.” | `Azure → Container App Jobs → cps-mcp-read-check → Monitoring → Execution history → cps-mcp-read-check-cvjfn89`. 실제 `getBom(DR-410,C)`가 `MAT-110`, `MAT-310`을 반환한 [기록](./scenario-results.md) + 기준서 **p.4**. 전체 S4 성공으로 소개하지 않는다. |
+| **06:00–09:00 · S5** | 지정 승인자가 있는 [레거시 노트북](../notebooks/legacy_call.ipynb). S4 결과로 변경 전후·근거 표시 → 첫 제안 거절 → 새 제안 승인 → `getEcr` 번호 대조 | ① “승인 요청 화면은 아직 등록이 아니며, 거절한 제안에는 새 번호가 생기지 않습니다.”<br>② “별도 승인 영수증과 같은 요청 본문이 확인된 때만 쓰고, 반환된 번호를 다시 읽어 한 건인지 확인합니다.” | `APIM → APIs → MCP Servers → plm-write → Tools`의 `createEcr` 하나와 [승인·멱등성 단위시험](../mock-api/test_mock.py). 승인자나 저장 경로가 없으면 **누르지 않는다**. 실제 신규 번호·승인 trace 없음. |
+| **09:00–11:00 · S8** | `Foundry → Build → Guardrails → cps-design-shields`. 직접/간접 Prompt 입력 보호 및 `design-chat` 할당. 정상 대조군 기록을 연다. | ① “사용자의 말과 검색 문서의 내용은 같은 권한을 갖지 않으며, 기존 11개 보호 설정을 보존하고 문서 입력 차단을 추가했습니다.”<br>② “정상 질문 F42와 가시적 문서 표식 IND-01은 모두 오차단되지 않았지만, 이 두 건은 공격 차단율을 뜻하지 않습니다.” | [모델 단독 대조군 실측](./scenario-results.md)에서 각각 `detected=false / filtered=false` 확인. 정책 화면 장애를 탐지 성공으로 바꾸지 않는다. 양성 공격·A/B tool-response 차단 결과는 없음. |
+| **11:00–13:00 · App Insights** | `Azure → Application Insights → appi-cpsrag-h6dgcod → Investigate → Search → End-to-end transaction details`. 실제 재현 run이 있으면 Foundry의 Trace ID와 대조 | ① “도구 순서는 같은 트레이스의 부모·자식과 시각으로 읽고, 승인이 턴을 나누면 대화·승인 ID도 대조합니다.”<br>② “MCP POST 한 줄은 ECR 등록의 증거가 아니므로 본문을 켜지 않고 업무 POST·영수증·GET을 구분합니다.” | [점검표의 검증된 KQL ①·②](./portal-check.md) → `Log Analytics workspaces → log-cpsrag-h6dgcod → Logs`. **2026-11-24 11:59–12:04 KST** APIM 표본 6건. 이는 에이전트가 아닌 Job 표본이다. |
+| **13:00–15:00 · 평가 결과** | `Foundry → Build → Evaluations`에서 슬롯별 실제 run과 행별 근거·기권·승인 지표 확인 | ① “A와 B에 각각 25문항을 적용하고 문서에 답이 없는 세 문항도 별도로 봅니다.”<br>② “미실행은 오답이 아닙니다. 실응답·사람 승인 trace가 없으면 점수를 내지 않습니다.” | [평가 보고서](./eval-report.md)와 [골든셋](../evals/golden.jsonl). **A 0/25, B 0/25, 품질 N/A**를 그대로 보여준다. 시험 답안이나 로컬 테스트 통과 수를 평가 점수로 사용하지 않는다. |
+
+**발표 직전:** 프로젝트·슬롯·모델·현행 기준서 Rev와 시간대를 확인한다. S1의 6 mm 대본은 **C 기준선**용이다. D로 바꾼 환경이면 D의 8 mm와 D 인용을 보여준다. 새 실행으로 과금·ECR 쓰기를 만들지, 남아 있는 기록만 볼지를 미리 결정한다. [발표자용 용어 한 장](./domain-primer.md) · [다른 RG에서 준비하기](./repro-checklist.md)

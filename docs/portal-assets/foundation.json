@@ -1,0 +1,658 @@
+{
+    "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion":  "1.0.0.0",
+    "metadata":  {
+                     "_generator":  {
+                                        "name":  "bicep",
+                                        "version":  "0.43.8.12551"
+                                    }
+                 },
+    "parameters":  {
+                       "prefix":  {
+                                      "type":  "string",
+                                      "defaultValue":  "[resourceGroup().tags[\u0027azd-env-name\u0027]]"
+                                  },
+                       "location":  {
+                                        "type":  "string",
+                                        "defaultValue":  "[resourceGroup().location]",
+                                        "allowedValues":  [
+                                                              "koreacentral"
+                                                          ]
+                                    },
+                       "tags":  {
+                                    "type":  "object",
+                                    "defaultValue":  "[resourceGroup().tags]"
+                                },
+                       "operatorId":  {
+                                          "type":  "string"
+                                      },
+                       "notificationEmail":  {
+                                                 "type":  "securestring"
+                                             },
+                       "chatSku":  {
+                                       "type":  "string",
+                                       "allowedValues":  [
+                                                             "GlobalStandard",
+                                                             "DataZoneStandard"
+                                                         ]
+                                   },
+                       "budgetAmount":  {
+                                            "type":  "int",
+                                            "minValue":  1
+                                        },
+                       "budgetStartUtc":  {
+                                              "type":  "string"
+                                          }
+                   },
+    "variables":  {
+                      "suffix":  "[uniqueString(resourceGroup().id)]",
+                      "shortName":  "[format(\u0027{0}{1}\u0027, parameters(\u0027prefix\u0027), take(variables(\u0027suffix\u0027), 10))]",
+                      "label":  "[format(\u0027{0}-{1}\u0027, parameters(\u0027prefix\u0027), take(variables(\u0027suffix\u0027), 7))]",
+                      "sourceNames":  [
+                                          "active-simple",
+                                          "active-layout"
+                                      ],
+                      "roles":  {
+                                    "aiUser":  "a97b65f3-24c7-4388-baec-2e87135dc908",
+                                    "openAiUser":  "5e0bd9bd-7b93-4f28-af87-19fc36ad61bd",
+                                    "blobReader":  "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1",
+                                    "blobWriter":  "ba92f5b4-2d11-453d-a403-e96b0029c9fe",
+                                    "searchService":  "7ca78c08-252a-4471-8644-bb5ff32d4ba0",
+                                    "indexWriter":  "8ebe5a00-799e-43f5-93ac-243d3dce84a7",
+                                    "pull":  "7f951dda-4ed3-4680-a7ca-43fe172d538d",
+                                    "telemetry":  "3913510d-42f4-4e42-8a64-420c390055eb"
+                                }
+                  },
+    "resources":  [
+                      {
+                          "type":  "Microsoft.Consumption/budgets",
+                          "apiVersion":  "2024-08-01",
+                          "name":  "[format(\u0027{0}-demo-monthly\u0027, parameters(\u0027prefix\u0027))]",
+                          "properties":  {
+                                             "amount":  "[parameters(\u0027budgetAmount\u0027)]",
+                                             "category":  "Cost",
+                                             "timeGrain":  "Monthly",
+                                             "timePeriod":  {
+                                                                "startDate":  "[parameters(\u0027budgetStartUtc\u0027)]"
+                                                            },
+                                             "notifications":  "[toObject(createArray(50, 80, 100), lambda(\u0027p\u0027, format(\u0027actual{0}\u0027, lambdaVariables(\u0027p\u0027))), lambda(\u0027p\u0027, createObject(\u0027enabled\u0027, true(), \u0027operator\u0027, \u0027GreaterThanOrEqualTo\u0027, \u0027threshold\u0027, lambdaVariables(\u0027p\u0027), \u0027thresholdType\u0027, \u0027Actual\u0027, \u0027contactEmails\u0027, createArray(parameters(\u0027notificationEmail\u0027)))))]"
+                                         }
+                      },
+                      {
+                          "type":  "Microsoft.CognitiveServices/accounts",
+                          "apiVersion":  "2025-06-01",
+                          "name":  "[format(\u0027ai-{0}\u0027, variables(\u0027label\u0027))]",
+                          "location":  "[parameters(\u0027location\u0027)]",
+                          "tags":  "[parameters(\u0027tags\u0027)]",
+                          "kind":  "AIServices",
+                          "sku":  {
+                                      "name":  "S0"
+                                  },
+                          "identity":  {
+                                           "type":  "SystemAssigned"
+                                       },
+                          "properties":  {
+                                             "allowProjectManagement":  true,
+                                             "customSubDomainName":  "[format(\u0027ai-{0}\u0027, variables(\u0027label\u0027))]",
+                                             "disableLocalAuth":  true,
+                                             "publicNetworkAccess":  "Enabled"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Consumption/budgets\u0027, format(\u0027{0}-demo-monthly\u0027, parameters(\u0027prefix\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.CognitiveServices/accounts/deployments",
+                          "apiVersion":  "2025-06-01",
+                          "name":  "[format(\u0027{0}/{1}\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)), \u0027design-chat\u0027)]",
+                          "sku":  {
+                                      "name":  "[parameters(\u0027chatSku\u0027)]",
+                                      "capacity":  1
+                                  },
+                          "properties":  {
+                                             "model":  {
+                                                           "format":  "OpenAI",
+                                                           "name":  "gpt-5.4-mini",
+                                                           "version":  "2026-03-17"
+                                                       },
+                                             "versionUpgradeOption":  "NoAutoUpgrade"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.CognitiveServices/accounts\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.CognitiveServices/accounts/deployments",
+                          "apiVersion":  "2025-06-01",
+                          "name":  "[format(\u0027{0}/{1}\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)), \u0027design-embedding\u0027)]",
+                          "sku":  {
+                                      "name":  "Standard",
+                                      "capacity":  1
+                                  },
+                          "properties":  {
+                                             "model":  {
+                                                           "format":  "OpenAI",
+                                                           "name":  "text-embedding-3-large",
+                                                           "version":  "1"
+                                                       },
+                                             "versionUpgradeOption":  "NoAutoUpgrade"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.CognitiveServices/accounts/deployments\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)), \u0027design-chat\u0027)]",
+                                            "[resourceId(\u0027Microsoft.CognitiveServices/accounts\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.Search/searchServices",
+                          "apiVersion":  "2025-05-01",
+                          "name":  "[format(\u0027srch-{0}\u0027, variables(\u0027label\u0027))]",
+                          "location":  "[parameters(\u0027location\u0027)]",
+                          "tags":  "[parameters(\u0027tags\u0027)]",
+                          "sku":  {
+                                      "name":  "basic"
+                                  },
+                          "identity":  {
+                                           "type":  "SystemAssigned"
+                                       },
+                          "properties":  {
+                                             "replicaCount":  1,
+                                             "partitionCount":  1,
+                                             "disableLocalAuth":  true,
+                                             "semanticSearch":  "free",
+                                             "publicNetworkAccess":  "enabled",
+                                             "hostingMode":  "Default"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.CognitiveServices/accounts/deployments\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)), \u0027design-embedding\u0027)]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.Storage/storageAccounts",
+                          "apiVersion":  "2023-05-01",
+                          "name":  "[format(\u0027st{0}\u0027, variables(\u0027shortName\u0027))]",
+                          "location":  "[parameters(\u0027location\u0027)]",
+                          "tags":  "[parameters(\u0027tags\u0027)]",
+                          "kind":  "StorageV2",
+                          "sku":  {
+                                      "name":  "Standard_LRS"
+                                  },
+                          "properties":  {
+                                             "accessTier":  "Hot",
+                                             "allowBlobPublicAccess":  false,
+                                             "allowSharedKeyAccess":  false,
+                                             "defaultToOAuthAuthentication":  true,
+                                             "minimumTlsVersion":  "TLS1_2",
+                                             "supportsHttpsTrafficOnly":  true,
+                                             "publicNetworkAccess":  "Disabled"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Consumption/budgets\u0027, format(\u0027{0}-demo-monthly\u0027, parameters(\u0027prefix\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.Storage/storageAccounts/blobServices",
+                          "apiVersion":  "2023-05-01",
+                          "name":  "[format(\u0027{0}/{1}\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027)]",
+                          "properties":  {
+
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Storage/storageAccounts\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "copy":  {
+                                       "name":  "sources",
+                                       "count":  "[length(variables(\u0027sourceNames\u0027))]"
+                                   },
+                          "type":  "Microsoft.Storage/storageAccounts/blobServices/containers",
+                          "apiVersion":  "2023-05-01",
+                          "name":  "[format(\u0027{0}/{1}/{2}\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027, variables(\u0027sourceNames\u0027)[copyIndex()])]",
+                          "properties":  {
+                                             "publicAccess":  "None"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Storage/storageAccounts/blobServices\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027)]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.Storage/storageAccounts/blobServices/containers",
+                          "apiVersion":  "2023-05-01",
+                          "name":  "[format(\u0027{0}/{1}/{2}\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027, \u0027mock-state\u0027)]",
+                          "properties":  {
+                                             "publicAccess":  "None"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Storage/storageAccounts/blobServices\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027)]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.OperationalInsights/workspaces",
+                          "apiVersion":  "2023-09-01",
+                          "name":  "[format(\u0027log-{0}\u0027, variables(\u0027label\u0027))]",
+                          "location":  "[parameters(\u0027location\u0027)]",
+                          "tags":  "[parameters(\u0027tags\u0027)]",
+                          "properties":  {
+                                             "sku":  {
+                                                         "name":  "PerGB2018"
+                                                     },
+                                             "retentionInDays":  30,
+                                             "workspaceCapping":  {
+                                                                      "dailyQuotaGb":  "[json(\u00270.25\u0027)]"
+                                                                  }
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Consumption/budgets\u0027, format(\u0027{0}-demo-monthly\u0027, parameters(\u0027prefix\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.Insights/components",
+                          "apiVersion":  "2020-02-02",
+                          "name":  "[format(\u0027appi-{0}\u0027, variables(\u0027label\u0027))]",
+                          "location":  "[parameters(\u0027location\u0027)]",
+                          "tags":  "[parameters(\u0027tags\u0027)]",
+                          "kind":  "web",
+                          "properties":  {
+                                             "Application_Type":  "web",
+                                             "WorkspaceResourceId":  "[resourceId(\u0027Microsoft.OperationalInsights/workspaces\u0027, format(\u0027log-{0}\u0027, variables(\u0027label\u0027)))]",
+                                             "IngestionMode":  "LogAnalytics",
+                                             "DisableLocalAuth":  true
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.OperationalInsights/workspaces\u0027, format(\u0027log-{0}\u0027, variables(\u0027label\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.App/managedEnvironments",
+                          "apiVersion":  "2024-03-01",
+                          "name":  "[format(\u0027cae-{0}\u0027, variables(\u0027label\u0027))]",
+                          "location":  "[parameters(\u0027location\u0027)]",
+                          "tags":  "[parameters(\u0027tags\u0027)]",
+                          "properties":  {
+                                             "zoneRedundant":  false,
+                                             "workloadProfiles":  [
+                                                                      {
+                                                                          "name":  "Consumption",
+                                                                          "workloadProfileType":  "Consumption"
+                                                                      }
+                                                                  ],
+                                             "appLogsConfiguration":  {
+                                                                          "destination":  "azure-monitor"
+                                                                      }
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Consumption/budgets\u0027, format(\u0027{0}-demo-monthly\u0027, parameters(\u0027prefix\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.Insights/diagnosticSettings",
+                          "apiVersion":  "2021-05-01-preview",
+                          "scope":  "[resourceId(\u0027Microsoft.App/managedEnvironments\u0027, format(\u0027cae-{0}\u0027, variables(\u0027label\u0027)))]",
+                          "name":  "environment-system-logs",
+                          "properties":  {
+                                             "workspaceId":  "[resourceId(\u0027Microsoft.OperationalInsights/workspaces\u0027, format(\u0027log-{0}\u0027, variables(\u0027label\u0027)))]",
+                                             "logAnalyticsDestinationType":  "Dedicated",
+                                             "logs":  [
+                                                          {
+                                                              "category":  "ContainerAppSystemLogs",
+                                                              "enabled":  true
+                                                          }
+                                                      ]
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.App/managedEnvironments\u0027, format(\u0027cae-{0}\u0027, variables(\u0027label\u0027)))]",
+                                            "[resourceId(\u0027Microsoft.OperationalInsights/workspaces\u0027, format(\u0027log-{0}\u0027, variables(\u0027label\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.ContainerRegistry/registries",
+                          "apiVersion":  "2023-07-01",
+                          "name":  "[format(\u0027cr{0}\u0027, variables(\u0027shortName\u0027))]",
+                          "location":  "[parameters(\u0027location\u0027)]",
+                          "tags":  "[parameters(\u0027tags\u0027)]",
+                          "sku":  {
+                                      "name":  "Basic"
+                                  },
+                          "properties":  {
+                                             "adminUserEnabled":  false
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Consumption/budgets\u0027, format(\u0027{0}-demo-monthly\u0027, parameters(\u0027prefix\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.ManagedIdentity/userAssignedIdentities",
+                          "apiVersion":  "2023-01-31",
+                          "name":  "[format(\u0027id-mock-{0}\u0027, variables(\u0027label\u0027))]",
+                          "location":  "[parameters(\u0027location\u0027)]",
+                          "tags":  "[parameters(\u0027tags\u0027)]"
+                      },
+                      {
+                          "type":  "Microsoft.ApiManagement/service",
+                          "apiVersion":  "2024-05-01",
+                          "name":  "[format(\u0027apim-{0}\u0027, variables(\u0027label\u0027))]",
+                          "location":  "[parameters(\u0027location\u0027)]",
+                          "tags":  "[parameters(\u0027tags\u0027)]",
+                          "sku":  {
+                                      "name":  "BasicV2",
+                                      "capacity":  1
+                                  },
+                          "identity":  {
+                                           "type":  "SystemAssigned"
+                                       },
+                          "properties":  {
+                                             "publisherName":  "Contoso Power Systems Demo",
+                                             "publisherEmail":  "apim@contoso.example"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.CognitiveServices/accounts/deployments\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)), \u0027design-embedding\u0027)]"
+                                        ]
+                      },
+                      {
+                          "copy":  {
+                                       "name":  "searchFoundryRoles",
+                                       "count":  "[length(createArray(variables(\u0027roles\u0027).aiUser, variables(\u0027roles\u0027).openAiUser))]"
+                                   },
+                          "type":  "Microsoft.Authorization/roleAssignments",
+                          "apiVersion":  "2022-04-01",
+                          "scope":  "[resourceId(\u0027Microsoft.CognitiveServices/accounts\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)))]",
+                          "name":  "[guid(resourceId(\u0027Microsoft.CognitiveServices/accounts\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027))), resourceId(\u0027Microsoft.Search/searchServices\u0027, format(\u0027srch-{0}\u0027, variables(\u0027label\u0027))), createArray(variables(\u0027roles\u0027).aiUser, variables(\u0027roles\u0027).openAiUser)[copyIndex()])]",
+                          "properties":  {
+                                             "principalType":  "ServicePrincipal",
+                                             "principalId":  "[reference(resourceId(\u0027Microsoft.Search/searchServices\u0027, format(\u0027srch-{0}\u0027, variables(\u0027label\u0027))), \u00272025-05-01\u0027, \u0027full\u0027).identity.principalId]",
+                                             "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, createArray(variables(\u0027roles\u0027).aiUser, variables(\u0027roles\u0027).openAiUser)[copyIndex()])]"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.CognitiveServices/accounts\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)))]",
+                                            "[resourceId(\u0027Microsoft.Search/searchServices\u0027, format(\u0027srch-{0}\u0027, variables(\u0027label\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "copy":  {
+                                       "name":  "sourceRead",
+                                       "count":  "[length(variables(\u0027sourceNames\u0027))]"
+                                   },
+                          "type":  "Microsoft.Authorization/roleAssignments",
+                          "apiVersion":  "2022-04-01",
+                          "scope":  "[resourceId(\u0027Microsoft.Storage/storageAccounts/blobServices/containers\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027, variables(\u0027sourceNames\u0027)[copyIndex()])]",
+                          "name":  "[guid(resourceId(\u0027Microsoft.Storage/storageAccounts\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027))), variables(\u0027sourceNames\u0027)[copyIndex()], resourceId(\u0027Microsoft.Search/searchServices\u0027, format(\u0027srch-{0}\u0027, variables(\u0027label\u0027))), variables(\u0027roles\u0027).blobReader)]",
+                          "properties":  {
+                                             "principalType":  "ServicePrincipal",
+                                             "principalId":  "[reference(resourceId(\u0027Microsoft.Search/searchServices\u0027, format(\u0027srch-{0}\u0027, variables(\u0027label\u0027))), \u00272025-05-01\u0027, \u0027full\u0027).identity.principalId]",
+                                             "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, variables(\u0027roles\u0027).blobReader)]"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Search/searchServices\u0027, format(\u0027srch-{0}\u0027, variables(\u0027label\u0027)))]",
+                                            "[resourceId(\u0027Microsoft.Storage/storageAccounts/blobServices/containers\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027, variables(\u0027sourceNames\u0027)[copyIndex()])]",
+                                            "[resourceId(\u0027Microsoft.Storage/storageAccounts\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "copy":  {
+                                       "name":  "sourceUpload",
+                                       "count":  "[length(variables(\u0027sourceNames\u0027))]"
+                                   },
+                          "type":  "Microsoft.Authorization/roleAssignments",
+                          "apiVersion":  "2022-04-01",
+                          "scope":  "[resourceId(\u0027Microsoft.Storage/storageAccounts/blobServices/containers\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027, variables(\u0027sourceNames\u0027)[copyIndex()])]",
+                          "name":  "[guid(resourceId(\u0027Microsoft.Storage/storageAccounts\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027))), variables(\u0027sourceNames\u0027)[copyIndex()], parameters(\u0027operatorId\u0027), variables(\u0027roles\u0027).blobWriter)]",
+                          "properties":  {
+                                             "principalType":  "User",
+                                             "principalId":  "[parameters(\u0027operatorId\u0027)]",
+                                             "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, variables(\u0027roles\u0027).blobWriter)]"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Storage/storageAccounts/blobServices/containers\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027, variables(\u0027sourceNames\u0027)[copyIndex()])]",
+                                            "[resourceId(\u0027Microsoft.Storage/storageAccounts\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.Authorization/roleAssignments",
+                          "apiVersion":  "2022-04-01",
+                          "scope":  "[resourceId(\u0027Microsoft.Storage/storageAccounts/blobServices/containers\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027, \u0027mock-state\u0027)]",
+                          "name":  "[guid(resourceId(\u0027Microsoft.Storage/storageAccounts/blobServices/containers\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027, \u0027mock-state\u0027), resourceId(\u0027Microsoft.ManagedIdentity/userAssignedIdentities\u0027, format(\u0027id-mock-{0}\u0027, variables(\u0027label\u0027))), variables(\u0027roles\u0027).blobWriter)]",
+                          "properties":  {
+                                             "principalType":  "ServicePrincipal",
+                                             "principalId":  "[reference(resourceId(\u0027Microsoft.ManagedIdentity/userAssignedIdentities\u0027, format(\u0027id-mock-{0}\u0027, variables(\u0027label\u0027))), \u00272023-01-31\u0027).principalId]",
+                                             "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, variables(\u0027roles\u0027).blobWriter)]"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.ManagedIdentity/userAssignedIdentities\u0027, format(\u0027id-mock-{0}\u0027, variables(\u0027label\u0027)))]",
+                                            "[resourceId(\u0027Microsoft.Storage/storageAccounts/blobServices/containers\u0027, format(\u0027st{0}\u0027, variables(\u0027shortName\u0027)), \u0027default\u0027, \u0027mock-state\u0027)]"
+                                        ]
+                      },
+                      {
+                          "copy":  {
+                                       "name":  "operatorSearch",
+                                       "count":  "[length(createArray(variables(\u0027roles\u0027).searchService, variables(\u0027roles\u0027).indexWriter))]"
+                                   },
+                          "type":  "Microsoft.Authorization/roleAssignments",
+                          "apiVersion":  "2022-04-01",
+                          "scope":  "[resourceId(\u0027Microsoft.Search/searchServices\u0027, format(\u0027srch-{0}\u0027, variables(\u0027label\u0027)))]",
+                          "name":  "[guid(resourceId(\u0027Microsoft.Search/searchServices\u0027, format(\u0027srch-{0}\u0027, variables(\u0027label\u0027))), parameters(\u0027operatorId\u0027), createArray(variables(\u0027roles\u0027).searchService, variables(\u0027roles\u0027).indexWriter)[copyIndex()])]",
+                          "properties":  {
+                                             "principalType":  "User",
+                                             "principalId":  "[parameters(\u0027operatorId\u0027)]",
+                                             "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, createArray(variables(\u0027roles\u0027).searchService, variables(\u0027roles\u0027).indexWriter)[copyIndex()])]"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.Search/searchServices\u0027, format(\u0027srch-{0}\u0027, variables(\u0027label\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.Authorization/roleAssignments",
+                          "apiVersion":  "2022-04-01",
+                          "scope":  "[resourceId(\u0027Microsoft.ContainerRegistry/registries\u0027, format(\u0027cr{0}\u0027, variables(\u0027shortName\u0027)))]",
+                          "name":  "[guid(resourceId(\u0027Microsoft.ContainerRegistry/registries\u0027, format(\u0027cr{0}\u0027, variables(\u0027shortName\u0027))), resourceId(\u0027Microsoft.ManagedIdentity/userAssignedIdentities\u0027, format(\u0027id-mock-{0}\u0027, variables(\u0027label\u0027))), variables(\u0027roles\u0027).pull)]",
+                          "properties":  {
+                                             "principalType":  "ServicePrincipal",
+                                             "principalId":  "[reference(resourceId(\u0027Microsoft.ManagedIdentity/userAssignedIdentities\u0027, format(\u0027id-mock-{0}\u0027, variables(\u0027label\u0027))), \u00272023-01-31\u0027).principalId]",
+                                             "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, variables(\u0027roles\u0027).pull)]"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.ManagedIdentity/userAssignedIdentities\u0027, format(\u0027id-mock-{0}\u0027, variables(\u0027label\u0027)))]",
+                                            "[resourceId(\u0027Microsoft.ContainerRegistry/registries\u0027, format(\u0027cr{0}\u0027, variables(\u0027shortName\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.Authorization/roleAssignments",
+                          "apiVersion":  "2022-04-01",
+                          "scope":  "[resourceId(\u0027Microsoft.Insights/components\u0027, format(\u0027appi-{0}\u0027, variables(\u0027label\u0027)))]",
+                          "name":  "[guid(resourceId(\u0027Microsoft.Insights/components\u0027, format(\u0027appi-{0}\u0027, variables(\u0027label\u0027))), resourceId(\u0027Microsoft.ApiManagement/service\u0027, format(\u0027apim-{0}\u0027, variables(\u0027label\u0027))), variables(\u0027roles\u0027).telemetry)]",
+                          "properties":  {
+                                             "principalType":  "ServicePrincipal",
+                                             "principalId":  "[reference(resourceId(\u0027Microsoft.ApiManagement/service\u0027, format(\u0027apim-{0}\u0027, variables(\u0027label\u0027))), \u00272024-05-01\u0027, \u0027full\u0027).identity.principalId]",
+                                             "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, variables(\u0027roles\u0027).telemetry)]"
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.ApiManagement/service\u0027, format(\u0027apim-{0}\u0027, variables(\u0027label\u0027)))]",
+                                            "[resourceId(\u0027Microsoft.Insights/components\u0027, format(\u0027appi-{0}\u0027, variables(\u0027label\u0027)))]"
+                                        ]
+                      },
+                      {
+                          "type":  "Microsoft.Resources/deployments",
+                          "apiVersion":  "2025-04-01",
+                          "name":  "stage-a-project",
+                          "properties":  {
+                                             "expressionEvaluationOptions":  {
+                                                                                 "scope":  "inner"
+                                                                             },
+                                             "mode":  "Incremental",
+                                             "parameters":  {
+                                                                "foundryName":  {
+                                                                                    "value":  "[format(\u0027ai-{0}\u0027, variables(\u0027label\u0027))]"
+                                                                                },
+                                                                "registryName":  {
+                                                                                     "value":  "[format(\u0027cr{0}\u0027, variables(\u0027shortName\u0027))]"
+                                                                                 },
+                                                                "insightsName":  {
+                                                                                     "value":  "[format(\u0027appi-{0}\u0027, variables(\u0027label\u0027))]"
+                                                                                 },
+                                                                "operatorId":  {
+                                                                                   "value":  "[parameters(\u0027operatorId\u0027)]"
+                                                                               },
+                                                                "location":  {
+                                                                                 "value":  "[parameters(\u0027location\u0027)]"
+                                                                             },
+                                                                "tags":  {
+                                                                             "value":  "[parameters(\u0027tags\u0027)]"
+                                                                         }
+                                                            },
+                                             "template":  {
+                                                              "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                                                              "contentVersion":  "1.0.0.0",
+                                                              "metadata":  {
+                                                                               "_generator":  {
+                                                                                                  "name":  "bicep",
+                                                                                                  "version":  "0.43.8.12551",
+                                                                                                  "templateHash":  "8430081070600568142"
+                                                                                              }
+                                                                           },
+                                                              "parameters":  {
+                                                                                 "foundryName":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                 "registryName":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                 "insightsName":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                 "operatorId":  {
+                                                                                                    "type":  "string"
+                                                                                                },
+                                                                                 "location":  {
+                                                                                                  "type":  "string",
+                                                                                                  "defaultValue":  "[resourceGroup().location]"
+                                                                                              },
+                                                                                 "tags":  {
+                                                                                              "type":  "object",
+                                                                                              "defaultValue":  "[resourceGroup().tags]"
+                                                                                          }
+                                                                             },
+                                                              "variables":  {
+                                                                                "userRole":  "53ca6127-db72-4b80-b1b0-d745d6d5456d",
+                                                                                "inferenceRole":  "5e0bd9bd-7b93-4f28-af87-19fc36ad61bd",
+                                                                                "pullRole":  "7f951dda-4ed3-4680-a7ca-43fe172d538d",
+                                                                                "telemetryRole":  "3913510d-42f4-4e42-8a64-420c390055eb"
+                                                                            },
+                                                              "resources":  [
+                                                                                {
+                                                                                    "type":  "Microsoft.CognitiveServices/accounts/projects",
+                                                                                    "apiVersion":  "2025-06-01",
+                                                                                    "name":  "[format(\u0027{0}/{1}\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027)]",
+                                                                                    "location":  "[parameters(\u0027location\u0027)]",
+                                                                                    "tags":  "[parameters(\u0027tags\u0027)]",
+                                                                                    "identity":  {
+                                                                                                     "type":  "SystemAssigned"
+                                                                                                 },
+                                                                                    "properties":  {
+                                                                                                       "displayName":  "Contoso Design Demo"
+                                                                                                   }
+                                                                                },
+                                                                                {
+                                                                                    "type":  "Microsoft.Authorization/roleAssignments",
+                                                                                    "apiVersion":  "2022-04-01",
+                                                                                    "scope":  "[resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027)]",
+                                                                                    "name":  "[guid(resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027), parameters(\u0027operatorId\u0027), variables(\u0027userRole\u0027))]",
+                                                                                    "properties":  {
+                                                                                                       "principalType":  "User",
+                                                                                                       "principalId":  "[parameters(\u0027operatorId\u0027)]",
+                                                                                                       "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, variables(\u0027userRole\u0027))]"
+                                                                                                   },
+                                                                                    "dependsOn":  [
+                                                                                                      "[resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027)]"
+                                                                                                  ]
+                                                                                },
+                                                                                {
+                                                                                    "type":  "Microsoft.Authorization/roleAssignments",
+                                                                                    "apiVersion":  "2022-04-01",
+                                                                                    "scope":  "[resourceId(\u0027Microsoft.CognitiveServices/accounts\u0027, parameters(\u0027foundryName\u0027))]",
+                                                                                    "name":  "[guid(resourceId(\u0027Microsoft.CognitiveServices/accounts\u0027, parameters(\u0027foundryName\u0027)), resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027), variables(\u0027inferenceRole\u0027))]",
+                                                                                    "properties":  {
+                                                                                                       "principalType":  "ServicePrincipal",
+                                                                                                       "principalId":  "[reference(resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027), \u00272025-06-01\u0027, \u0027full\u0027).identity.principalId]",
+                                                                                                       "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, variables(\u0027inferenceRole\u0027))]"
+                                                                                                   },
+                                                                                    "dependsOn":  [
+                                                                                                      "[resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027)]"
+                                                                                                  ]
+                                                                                },
+                                                                                {
+                                                                                    "type":  "Microsoft.Authorization/roleAssignments",
+                                                                                    "apiVersion":  "2022-04-01",
+                                                                                    "scope":  "[resourceId(\u0027Microsoft.ContainerRegistry/registries\u0027, parameters(\u0027registryName\u0027))]",
+                                                                                    "name":  "[guid(resourceId(\u0027Microsoft.ContainerRegistry/registries\u0027, parameters(\u0027registryName\u0027)), resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027), variables(\u0027pullRole\u0027))]",
+                                                                                    "properties":  {
+                                                                                                       "principalType":  "ServicePrincipal",
+                                                                                                       "principalId":  "[reference(resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027), \u00272025-06-01\u0027, \u0027full\u0027).identity.principalId]",
+                                                                                                       "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, variables(\u0027pullRole\u0027))]"
+                                                                                                   },
+                                                                                    "dependsOn":  [
+                                                                                                      "[resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027)]"
+                                                                                                  ]
+                                                                                },
+                                                                                {
+                                                                                    "type":  "Microsoft.Authorization/roleAssignments",
+                                                                                    "apiVersion":  "2022-04-01",
+                                                                                    "scope":  "[resourceId(\u0027Microsoft.Insights/components\u0027, parameters(\u0027insightsName\u0027))]",
+                                                                                    "name":  "[guid(resourceId(\u0027Microsoft.Insights/components\u0027, parameters(\u0027insightsName\u0027)), resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027), variables(\u0027telemetryRole\u0027))]",
+                                                                                    "properties":  {
+                                                                                                       "principalType":  "ServicePrincipal",
+                                                                                                       "principalId":  "[reference(resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027), \u00272025-06-01\u0027, \u0027full\u0027).identity.principalId]",
+                                                                                                       "roleDefinitionId":  "[subscriptionResourceId(\u0027Microsoft.Authorization/roleDefinitions\u0027, variables(\u0027telemetryRole\u0027))]"
+                                                                                                   },
+                                                                                    "dependsOn":  [
+                                                                                                      "[resourceId(\u0027Microsoft.CognitiveServices/accounts/projects\u0027, parameters(\u0027foundryName\u0027), \u0027design\u0027)]"
+                                                                                                  ]
+                                                                                }
+                                                                            ]
+                                                          }
+                                         },
+                          "dependsOn":  [
+                                            "[resourceId(\u0027Microsoft.CognitiveServices/accounts/deployments\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)), \u0027design-embedding\u0027)]",
+                                            "[resourceId(\u0027Microsoft.CognitiveServices/accounts\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)))]",
+                                            "[resourceId(\u0027Microsoft.Insights/components\u0027, format(\u0027appi-{0}\u0027, variables(\u0027label\u0027)))]",
+                                            "[resourceId(\u0027Microsoft.ContainerRegistry/registries\u0027, format(\u0027cr{0}\u0027, variables(\u0027shortName\u0027)))]"
+                                        ]
+                      }
+                  ],
+    "outputs":  {
+                    "projectEndpoint":  {
+                                            "type":  "string",
+                                            "value":  "[format(\u0027https://{0}.services.ai.azure.com/api/projects/design\u0027, format(\u0027ai-{0}\u0027, variables(\u0027label\u0027)))]"
+                                        },
+                    "apimName":  {
+                                     "type":  "string",
+                                     "value":  "[format(\u0027apim-{0}\u0027, variables(\u0027label\u0027))]"
+                                 },
+                    "searchName":  {
+                                       "type":  "string",
+                                       "value":  "[format(\u0027srch-{0}\u0027, variables(\u0027label\u0027))]"
+                                   },
+                    "storageName":  {
+                                        "type":  "string",
+                                        "value":  "[format(\u0027st{0}\u0027, variables(\u0027shortName\u0027))]"
+                                    },
+                    "registryName":  {
+                                         "type":  "string",
+                                         "value":  "[format(\u0027cr{0}\u0027, variables(\u0027shortName\u0027))]"
+                                     },
+                    "environmentId":  {
+                                          "type":  "string",
+                                          "value":  "[resourceId(\u0027Microsoft.App/managedEnvironments\u0027, format(\u0027cae-{0}\u0027, variables(\u0027label\u0027)))]"
+                                      },
+                    "mockIdentityId":  {
+                                           "type":  "string",
+                                           "value":  "[resourceId(\u0027Microsoft.ManagedIdentity/userAssignedIdentities\u0027, format(\u0027id-mock-{0}\u0027, variables(\u0027label\u0027)))]"
+                                       },
+                    "chatDeployment":  {
+                                           "type":  "string",
+                                           "value":  "design-chat"
+                                       },
+                    "embeddingDeployment":  {
+                                                "type":  "string",
+                                                "value":  "design-embedding"
+                                            }
+                }
+}
