@@ -1,0 +1,204 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CPS Human",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/review/decisions/{pendingId}": {
+      "post": {
+        "tags": [
+          "Human"
+        ],
+        "summary": "Decision",
+        "operationId": "recordDecision",
+        "parameters": [
+          {
+            "name": "pendingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pendingid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Change": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "drawing_id": {
+            "type": "string",
+            "pattern": "^DR-[0-9]{3}$",
+            "title": "Drawing Id"
+          },
+          "rev": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Rev"
+          },
+          "line_no": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 1.0,
+            "title": "Line No"
+          },
+          "from_id": {
+            "type": "string",
+            "pattern": "^MAT-[0-9]{3}$",
+            "title": "From Id"
+          },
+          "to_id": {
+            "type": "string",
+            "pattern": "^MAT-[0-9]{3}$",
+            "title": "To Id"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 5,
+            "title": "Evidence Ref"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "drawing_id",
+          "rev",
+          "line_no",
+          "from_id",
+          "to_id",
+          "evidence_ref",
+          "reason"
+        ],
+        "title": "Change"
+      },
+      "Decision": {
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/Change"
+          },
+          "approved": {
+            "type": "boolean",
+            "title": "Approved"
+          },
+          "agent": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "title": "Agent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "change",
+          "approved",
+          "agent"
+        ],
+        "title": "Decision"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

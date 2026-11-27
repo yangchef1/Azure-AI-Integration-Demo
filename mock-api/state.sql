@@ -1,0 +1,3 @@
+CREATE TABLE approval_decisions(pending_id TEXT PRIMARY KEY, payload_hash TEXT NOT NULL, actor TEXT NOT NULL, approved INTEGER NOT NULL, expires INTEGER NOT NULL, consumed INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE ecrs(seq INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT UNIQUE NOT NULL, payload_hash TEXT NOT NULL, drawing_id TEXT NOT NULL, rev TEXT NOT NULL, line_no INTEGER NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, evidence_ref TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL);
+INSERT INTO ecrs(request_id,payload_hash,drawing_id,rev,line_no,from_id,to_id,evidence_ref,reason,status) VALUES('historic','seed','DR-410','B',10,'MAT-110','MAT-111','보관 검토 기록','과거 견본 확인','CLOSED');
