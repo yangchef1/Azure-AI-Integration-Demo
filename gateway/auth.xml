@@ -1,0 +1,46 @@
+<policies>
+  <inbound>
+    <validate-azure-ad-token tenant-id="__TENANT__" output-token-variable-name="verified" failed-validation-httpcode="401" failed-validation-error-message="A demo API bearer token is required.">
+      <audiences><audience>api://__API__</audience><audience>__API__</audience></audiences>
+    </validate-azure-ad-token>
+    <set-variable name="oid" value="@(((Jwt)context.Variables[&quot;verified&quot;]).Claims.GetValueOrDefault(&quot;oid&quot;,&quot;&quot;))" />
+    <set-variable name="apiName" value="@(context.Api.Id.Split(';')[0])" />
+    <set-variable name="review" value="@((string)context.Variables[&quot;apiName&quot;] == &quot;cps-review&quot;)" />
+    <set-variable name="mcpEntry" value="@((string)context.Variables[&quot;apiName&quot;] == &quot;cps-plm-read&quot; || (string)context.Variables[&quot;apiName&quot;] == &quot;cps-plm-write&quot;)" />
+    <set-variable name="writeSurface" value="@((string)context.Variables[&quot;apiName&quot;] == &quot;cps-plm-write&quot; || ((string)context.Variables[&quot;apiName&quot;] == &quot;cps-plm&quot; &amp;&amp; context.Request.Method == &quot;POST&quot;))" />
+    <set-variable name="slot" value="@{
+      var oid = (string)context.Variables[&quot;oid&quot;];
+      if (oid == &quot;__PROJECT__&quot; || oid == &quot;__PROBE__&quot; || oid == &quot;__AGENT_A__&quot;) { return &quot;A&quot;; }
+      if (oid == &quot;__AGENT_B__&quot;) { return &quot;B&quot;; }
+      return &quot;denied&quot;;
+    }" />
+    <choose>
+      <when condition="@((bool)context.Variables[&quot;review&quot;])">
+        <choose>
+          <when condition="@((string)context.Variables[&quot;oid&quot;] != &quot;__REVIEWER__&quot; || !((Jwt)context.Variables[&quot;verified&quot;]).Claims.GetValueOrDefault(&quot;scp&quot;,&quot;&quot;).Split(' ').Contains(&quot;Ecr.Review&quot;))">
+            <return-response><set-status code="403" reason="Human reviewer required" /></return-response>
+          </when>
+        </choose>
+        <set-header name="X-Cps-Reviewer-Token" exists-action="override"><value>@(context.Request.Headers.GetValueOrDefault("Authorization","").Substring(7))</value></set-header>
+      </when>
+      <otherwise>
+        <set-header name="X-Cps-Reviewer-Token" exists-action="delete" />
+        <choose>
+          <when condition="@((string)context.Variables[&quot;slot&quot;] == &quot;denied&quot; || ((bool)context.Variables[&quot;writeSurface&quot;] &amp;&amp; (string)context.Variables[&quot;oid&quot;] != &quot;__AGENT_A__&quot; &amp;&amp; (string)context.Variables[&quot;oid&quot;] != &quot;__AGENT_B__&quot;))">
+            <return-response><set-status code="403" reason="Demo role denied" /></return-response>
+          </when>
+        </choose>
+        <set-header name="X-Cps-Agent" exists-action="override"><value>@((string)context.Variables["slot"])</value></set-header>
+      </otherwise>
+    </choose>
+    <rate-limit-by-key calls="60" renewal-period="60" counter-key="@((string)context.Variables[&quot;oid&quot;])" />
+    <choose>
+      <when condition="@(!(bool)context.Variables[&quot;mcpEntry&quot;])">
+        <authentication-managed-identity resource="api://__API__" />
+      </when>
+    </choose>
+  </inbound>
+  <backend><forward-request /></backend>
+  <outbound />
+  <on-error />
+</policies>
