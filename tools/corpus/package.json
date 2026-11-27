@@ -1,0 +1,9 @@
+{
+  "name": "cps-synthetic-corpus",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "docx": "9.15.4",
+    "pptxgenjs": "4.0.1"
+  }
+}

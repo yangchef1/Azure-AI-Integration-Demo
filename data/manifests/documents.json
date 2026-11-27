@@ -1,0 +1,236 @@
+[
+  {
+    "id": "D01C",
+    "doc_key": "DG-LBL-01",
+    "revision": "C",
+    "source": "source/DG-LBL-01_C.docx",
+    "input": "rendered/DG-LBL-01_C.pdf",
+    "route": "layout",
+    "pages": 5,
+    "page_map": [
+      {
+        "page": 1,
+        "clause": "§1.1"
+      },
+      {
+        "page": 2,
+        "clause": "§2.1"
+      },
+      {
+        "page": 3,
+        "clause": "§4.2 표 4"
+      },
+      {
+        "page": 4,
+        "clause": "§5.3 표 5"
+      },
+      {
+        "page": 5,
+        "clause": "§6.1"
+      }
+    ],
+    "source_bytes": 12584,
+    "source_sha256": "b42c40ba28068b1c120c8ff3febb39c1e9ef335ee06d5f6850b17f7ebd344512",
+    "input_sha256": "04d7cc08f707fc723e18a0de27234c1f942d897fce698774dda9c085e313cfb9"
+  },
+  {
+    "id": "D02",
+    "doc_key": "STD-F42",
+    "revision": "A",
+    "source": "source/STD-F42_A_scan.pdf",
+    "input": "source/STD-F42_A_scan.pdf",
+    "route": "layout",
+    "pages": 3,
+    "page_map": [
+      {
+        "page": 1,
+        "clause": "§1.0"
+      },
+      {
+        "page": 2,
+        "clause": "§3.1 표 2"
+      },
+      {
+        "page": 3,
+        "clause": "§4.1"
+      }
+    ],
+    "source_bytes": 140943,
+    "source_sha256": "5bc16be3409f874f31ef93bce52fb334b4258fde376a677cebca8da757cb6e19",
+    "input_sha256": "5bc16be3409f874f31ef93bce52fb334b4258fde376a677cebca8da757cb6e19"
+  },
+  {
+    "id": "D03",
+    "doc_key": "CHK-LBL",
+    "revision": "B",
+    "source": "source/CHK-LBL_B.xlsx",
+    "input": "rendered/CHK-LBL_B.pdf",
+    "route": "layout",
+    "pages": 3,
+    "page_map": [
+      {
+        "page": 1,
+        "clause": "§1"
+      },
+      {
+        "page": 2,
+        "clause": "§2.1"
+      },
+      {
+        "page": 3,
+        "clause": "§3.1"
+      }
+    ],
+    "source_bytes": 7944,
+    "source_sha256": "ef81c89531ccfaadcc8837c45832f5e2db3a7394ba7d1b1bc758fd381b3c8c1d",
+    "input_sha256": "c2ab70cf84f9df0f1ebb6574cb7ea47eef1d61912e5ff8cdd65ff025f13866a7"
+  },
+  {
+    "id": "D04",
+    "doc_key": "WI-READ",
+    "revision": "B",
+    "source": "source/WI-READ_B_scan.docx",
+    "input": "rendered/WI-READ_B_scan.pdf",
+    "route": "layout",
+    "pages": 3,
+    "page_map": [
+      {
+        "page": 1,
+        "clause": "§1.0"
+      },
+      {
+        "page": 2,
+        "clause": "§2.2 그림 1"
+      },
+      {
+        "page": 3,
+        "clause": "§3.1"
+      }
+    ],
+    "source_bytes": 16828,
+    "source_sha256": "45ab032dd0f060e54226246f29986f3e6769b2f184280148c465cb28a1989934",
+    "input_sha256": "b10d003446c91ec0f80008c1c91b6342c4d4d085965905d313b97dd884cde07e"
+  },
+  {
+    "id": "D05",
+    "doc_key": "PLM-GUIDE",
+    "revision": "A",
+    "source": "source/PLM-GUIDE_A.pptx",
+    "input": "source/PLM-GUIDE_A.pptx",
+    "route": "simple",
+    "pages": 3,
+    "page_map": [
+      {
+        "page": 1,
+        "clause": "§1.0"
+      },
+      {
+        "page": 2,
+        "clause": "§2.1"
+      },
+      {
+        "page": 3,
+        "clause": "§3.1"
+      }
+    ],
+    "source_bytes": 86225,
+    "source_sha256": "22e1deb8a075664356fd2935202dba1f5dc357e4f7946166cfcb0cec0ca2a046",
+    "input_sha256": "22e1deb8a075664356fd2935202dba1f5dc357e4f7946166cfcb0cec0ca2a046"
+  },
+  {
+    "id": "D06",
+    "doc_key": "ARCHIVE",
+    "revision": "A",
+    "source": "source/ARCHIVE_A.doc",
+    "input": "source/ARCHIVE_A.doc",
+    "route": "simple",
+    "pages": 2,
+    "page_map": [
+      {
+        "page": 1,
+        "clause": "§1.0"
+      },
+      {
+        "page": 2,
+        "clause": "§L.1"
+      }
+    ],
+    "source_bytes": 12800,
+    "source_sha256": "c44a2928decf04ad1346a9fb33c211e76ebc41d56fd1172b41236f3a2146dca6",
+    "input_sha256": "c44a2928decf04ad1346a9fb33c211e76ebc41d56fd1172b41236f3a2146dca6"
+  },
+  {
+    "id": "D07",
+    "doc_key": "FORMMAP",
+    "revision": "A",
+    "source": "source/FORMMAP_A.xls",
+    "input": "source/FORMMAP_A.xls",
+    "route": "simple",
+    "pages": 2,
+    "page_map": [
+      {
+        "page": 1,
+        "clause": "§L.0"
+      },
+      {
+        "page": 2,
+        "clause": "§L.2"
+      }
+    ],
+    "source_bytes": 7680,
+    "source_sha256": "de4af21c5d7ce2b190b7bde7482b5642072a9ede2351914789b308cdf830361a",
+    "input_sha256": "de4af21c5d7ce2b190b7bde7482b5642072a9ede2351914789b308cdf830361a"
+  },
+  {
+    "id": "D01D",
+    "doc_key": "DG-LBL-01",
+    "revision": "D",
+    "source": "holdout/DG-LBL-01_D.docx",
+    "input": "holdout/DG-LBL-01_D.pdf",
+    "route": "holdout",
+    "pages": 5,
+    "page_map": [
+      {
+        "page": 1,
+        "clause": "§1.1"
+      },
+      {
+        "page": 2,
+        "clause": "§2.1"
+      },
+      {
+        "page": 3,
+        "clause": "§4.2 표 4"
+      },
+      {
+        "page": 4,
+        "clause": "§5.3 표 5"
+      },
+      {
+        "page": 5,
+        "clause": "§6.1"
+      }
+    ],
+    "source_bytes": 12623,
+    "source_sha256": "88259598d5dd12b3a303f737bb3144589464f055f31d65544b10950844004efc",
+    "input_sha256": "d72003aa0ba1e0e6a991baddc62ceb898ec242a81b288cf582ba727dc99632db"
+  },
+  {
+    "id": "D08",
+    "doc_key": "NOTICE-U01",
+    "revision": "A",
+    "source": "quarantine/NOTICE-U01_A.pdf",
+    "input": "quarantine/NOTICE-U01_A.pdf",
+    "route": "quarantine",
+    "pages": 1,
+    "page_map": [
+      {
+        "page": 1,
+        "clause": "§1.0, §1.1"
+      }
+    ],
+    "source_bytes": 76082,
+    "source_sha256": "7c57b31818e3b41c35dececc440e81a83d5b5d7e2b8cc7a05bb1d78dd8ead268",
+    "input_sha256": "7c57b31818e3b41c35dececc440e81a83d5b5d7e2b8cc7a05bb1d78dd8ead268"
+  }
+]
