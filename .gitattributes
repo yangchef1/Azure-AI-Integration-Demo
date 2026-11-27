@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.doc binary
+*.docx binary
+*.xls binary
+*.xlsx binary
+*.pptx binary
+*.pdf binary

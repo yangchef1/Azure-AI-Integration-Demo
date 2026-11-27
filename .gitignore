@@ -1,0 +1,17 @@
+.azure/
+.env
+.env.*
+!.env.example
+infra/main.json
+node_modules/
+__pycache__/
+.venv/
+.venv-*/
+.pytest_cache/
+.ipynb_checkpoints/
+*.py[cod]
+*.log
+*.pem
+*.pfx
+*.p12
+*.sqlite*

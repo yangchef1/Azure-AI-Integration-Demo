@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": { "value": "${AZURE_ENV_NAME}" },
+    "location": { "value": "${AZURE_LOCATION}" },
+    "owner": { "value": "${DEMO_OWNER}" },
+    "deleteAfter": { "value": "${DEMO_DELETE_AFTER}" },
+    "operatorId": { "value": "${DEMO_OPERATOR_ID}" },
+    "notificationEmail": { "value": "${DEMO_NOTIFICATION_EMAIL}" },
+    "chatSku": { "value": "${DEMO_CHAT_SKU}" },
+    "budgetAmountInBillingCurrency": { "value": "${DEMO_BUDGET_AMOUNT}" },
+    "budgetStartUtc": { "value": "${DEMO_BUDGET_START_UTC}" }
+  }
+}
