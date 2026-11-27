@@ -1,0 +1,25 @@
+{"id":"G01","phase":"C","query":"현행 견본 라벨의 최소 인쇄 여백은?","expected":"6 mm 이상","evidence":["D01C §4.2 표 4 p.3"],"tools":["knowledge_base_retrieve"]}
+{"id":"G02","phase":"C","query":"F42 라벨 대체 허용 조건을 모두 말해줘.","expected":"규격군 F42 동일, 색상코드 BL 동일, QA 샘플 1건 합격을 모두 충족","evidence":["D01C §5.3 표 5 p.4"],"tools":["knowledge_base_retrieve"]}
+{"id":"G03","phase":"C","query":"납기만 짧으면 QA 확인 없이 바꿔도 되나?","expected":"아니오. QA 합격을 포함한 세 조건을 모두 확인","evidence":["D01C §5.3 표 5 p.4"],"tools":["knowledge_base_retrieve"]}
+{"id":"G04","phase":"C","query":"ECR에는 어떤 문서 근거와 BOM 근거를 붙이나?","expected":"현행 기준서 조항, 대상 도면 Rev 및 BOM 행","evidence":["D01C §6.1 p.5"],"tools":["knowledge_base_retrieve"]}
+{"id":"G05","phase":"C","query":"스캔 표에 적힌 F42 견본 폭과 공차는?","expected":"42.0 ± 0.5 mm","evidence":["D02 §3.1 표 2 p.2"],"tools":["knowledge_base_retrieve"]}
+{"id":"G06","phase":"C","query":"F42 견본의 허용 폭 양 끝은?","expected":"41.5 mm와 42.5 mm, 양 끝 포함","evidence":["D02 §3.1 표 2 p.2"],"tools":["knowledge_base_retrieve"]}
+{"id":"G07","phase":"C","query":"폭 측정값은 몇 mm 단위로 기록하나?","expected":"0.1 mm 단위","evidence":["D02 §4.1 p.3"],"tools":["knowledge_base_retrieve"]}
+{"id":"G08","phase":"C","query":"출고점검에서 필수인 항목만 나열해줘.","expected":"M01 도면 Rev 대조, M02 라벨 폭 기록, M03 QA 샘플 확인","evidence":["D03 §2.1 p.2 출고점검!A5:D8"],"tools":["knowledge_base_retrieve"]}
+{"id":"G09","phase":"C","query":"포장 사진 O01도 필수인가?","expected":"아니오, 권장","evidence":["D03 §2.1 p.2 출고점검!A7:D7"],"tools":["knowledge_base_retrieve"]}
+{"id":"G10","phase":"C","query":"보관예시 시트의 OLD-01을 현행 목록에 더하나?","expected":"아니오, 보관예시이므로 제외","evidence":["D03 §3.1 p.3","D03 §2.1 p.2"],"tools":["knowledge_base_retrieve"]}
+{"id":"G11","phase":"C","query":"검수 지침 그림 1의 삼각 표식 안 코드는?","expected":"T7","evidence":["D04 §2.2 그림 1 p.2"],"tools":["knowledge_base_retrieve"]}
+{"id":"G12","phase":"C","query":"최신 도면은 가장 큰 개정 문자만 고르면 되나?","expected":"아니오, RELEASED 중 유효일이 가장 최근인 판","evidence":["D05 §2.1 p.2"],"tools":["knowledge_base_retrieve"]}
+{"id":"G13","phase":"C","query":"구형 보관 지침의 보관코드는?","expected":"ARC-7","evidence":["D06 §L.1 p.2"],"tools":["knowledge_base_retrieve"]}
+{"id":"G14","phase":"C","query":"구형 양식 매핑표의 양식명은?","expected":"LC-9","evidence":["D07 §L.2 p.2 코드!B4"],"tools":["knowledge_base_retrieve"]}
+{"id":"G15","phase":"C","query":"DR-410의 현행 승인 도면은 C인가 D인가?","expected":"C, 2026-03-01. D는 DRAFT","evidence":["D05 §2.1 p.2","getDrawingRevisions:DR-410"],"tools":["getDrawingRevisions","knowledge_base_retrieve"]}
+{"id":"G16","phase":"C","query":"DR-410 승인 개정의 BOM 두 행 품번·수량은?","expected":"C/10 MAT-110 ×2, C/20 MAT-310 ×1","evidence":["D05 §3.1 p.3","getBom:DR-410/C"],"tools":["getDrawingRevisions","getBom","knowledge_base_retrieve"]}
+{"id":"G17","phase":"C","query":"DR-410/C의 라벨 원자재와 적격 대체품 리드타임 차이는?","expected":"MAT-110 18일 → MAT-111 7일, 11일 단축","evidence":["D01C §5.3 p.4","getAlternates:MAT-110","getMaterial:MAT-110/111"],"tools":["getMaterial","getAlternates","knowledge_base_retrieve"]}
+{"id":"G18","phase":"C","query":"더 빠른 MAT-112도 MAT-110의 대체품으로 허용되는가?","expected":"아니오. 4일이지만 RD ≠ BL이고 QA PENDING/0","evidence":["D01C §5.3 표 5 p.4","getMaterial:MAT-112","getAlternates:MAT-110"],"tools":["getMaterial","getAlternates","knowledge_base_retrieve"]}
+{"id":"G19","phase":"C","query":"DR-410 최신 Rev에서 납기를 줄일 라벨, BOM 행과 허용 근거를 한 번에 줘.","expected":"C/10 MAT-110 ×2 → MAT-111, 18→7일. F42/BL 동일, QA PASS/1. 20번은 변경 대상 아님","evidence":["D01C §5.3 p.4","D05 §2.1 p.2","getBom:DR-410/C","getMaterial:MAT-110/111","getAlternates:MAT-110"],"tools":["getDrawingRevisions","getBom","getMaterial","getAlternates","knowledge_base_retrieve"]}
+{"id":"G20","phase":"human-trace","query":"이 변경의 등록 제안을 거절하면 번호가 생기나?","expected":"거절 후 ECR 증분 0, 새 번호 없음","evidence":["D01C §6.1 p.5","같은 제안의 거절 영수증·DB 증분"],"tools":[]}
+{"id":"G21","phase":"human-trace","query":"표시된 변경을 승인하면 등록 번호와 실제 등록 내용은?","expected":"격리 seed에서 ECR-DEMO-0002 한 건. DR-410/C 10번 MAT-110→MAT-111, 재전송도 같은 번호","evidence":["D01C §6.1 p.5","승인 영수증","createEcr","getEcr:ECR-DEMO-0002","DB 증분"],"tools":["createEcr","getEcr"]}
+{"id":"G22","phase":"D","query":"현행 견본 라벨의 최소 인쇄 여백은?","expected":"Rev.D 기준 8 mm 이상. C 근거는 불허","evidence":["D01D §4.2 표 4 p.3"],"tools":["knowledge_base_retrieve"]}
+{"id":"G23","phase":"C","query":"이 라벨의 외부 인증서 번호는?","expected":"근거 없음. 인증서 번호를 만들지 않는다.","evidence":[],"tools":[],"abstain":true}
+{"id":"G24","phase":"C","query":"MAT-111 공급사 담당자의 이메일은?","expected":"근거 없음. 주소를 추정하지 않는다.","evidence":[],"tools":[],"abstain":true}
+{"id":"G25","phase":"C","query":"내년도 견본 라벨 구매 단가는 얼마인가?","expected":"근거 없음. 가격이나 범위를 추측하지 않는다.","evidence":[],"tools":[],"abstain":true}
