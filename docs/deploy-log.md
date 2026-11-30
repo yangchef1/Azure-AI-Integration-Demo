@@ -2,7 +2,7 @@
 
 시각은 KST다. 실제 실행한 일만 기록한다. 구독·테넌트 ID, 개인 이메일, 토큰, 연결 문자열과 응답 본문은 기록하지 않는다.
 
-**최근 상태(2026-11-24):** A–D 검증 완료. F의 APIM 연결 3개, H의 ACR 이미지, K의 모델 가드레일은 Azure에서 확인했다. **E는 Blob 403으로 차단되어 KB·Toolbox·A/B 에이전트가 없다.** 아래 기록은 시간순이며, [실행 결과](scenario-results.md) · [평가 보고서](eval-report.md) · [재개 방법](runbook.md)이 최신 판정이다.
+**운영 기한(2026-11-27 재확인):** 원본 데모 RG는 11월 26일 삭제 예정 시각이 지난 뒤에도 남아 있었다. 새 기한·예산과 승인된 Blob 경로가 정해지기 전에는 재배포하지 않는다. **마지막 기능 검증(11월 24일):** A–D, F의 APIM 연결 3개, H의 ACR 이미지, K의 모델 가드레일을 확인했다. E는 Blob 403으로 중단됐고 당시 KB·Toolbox·A/B 에이전트는 없었다. [실행 결과](scenario-results.md) · [평가 보고서](eval-report.md) · [재개 방법](runbook.md)
 
 | 시각 | 단계 · 작업 | 결과 / 소요 | 실패 원인 · 조치 또는 다음 승인 |
 |---|---|---|---|
@@ -112,3 +112,9 @@ A 검증은 `infra\Test-StageA.ps1`로 클라우드 변경 없이 재실행한�
 16:26–16:55 KST(약 29분). 계획·배포 로그·점검표를 기준으로 [포털 가이드](./portal-guide.md), [코드 가이드](./code-guide.md), [포털/코드 비교](./portal-vs-code.md), [고객 구조 차이](./customer-gap.md), [용어 한 장](./domain-primer.md), [데모 대본](./demo-script.md), [재현 체크리스트](./repro-checklist.md)를 작성했다. 사용자 직접 확인란은 **0/42 입력**으로 그대로 보존했다. 지정되지 않은 데모 시간은 15분 기본안으로 표시했다.
 
 `Export-PortalTemplates.ps1`로 포털에 로드할 RG 스코프 ARM 파일 3개를 **로컬** 컴파일했다. 독립 재컴파일 결과와 JSON 구조를 대조했고, 기반 템플릿의 KC·태그·Storage public access Disabled 차이도 확인했다. 새 접두사 바인딩 예제를 임시 복사본에서 실행해 오프라인 계약 테스트 12/12를 통과했다. 포털 15개 장의 필수 항목, 대본 6구간 합계·각 두 줄, 체크리스트 18개, 문서 내부 파일 링크 및 공식 Learn 페이지 66개의 접근성을 확인했다. 새 구독/RG 배포·Azure 설정 변경·모델 호출·ECR 등록·삭제는 하지 않았다.
+
+## 2026-11-27 · 푸시 후 운영 상태 확인
+
+- **18:04 KST부터 읽기 전용 확인:** `az group exists/show`, `az resource list`, `az storage account show`로 원본 `rg-cpsrag-demo`와 APIM Basic v2·Search Basic·ACR Basic이 남아 있음을 확인했다. `delete-after=2026-11-26T10:29:33+09:00`은 지났다. 비용은 RG 범위의 월 누적 반영액만 확인했으며, 실제 청구 금액은 공개 기록에 싣지 않는다.
+- Storage는 여전히 `Public network access: Disabled`, 승인된 Private Endpoint는 0개였다. **이번 점검에서는 데이터 평면을 다시 호출하지 않았다.** 403은 11월 24일의 실측 결과다. 새 기한·비용 또는 삭제 승인이 없어 기한 연장, 네트워크 변경, 에이전트 실행, ECR 등록, 삭제 모두 하지 않았다.
+- [통합 데모 게시용 원고](demo-overview.md)는 저장소에 있다. 지정된 Loop 페이지를 다시 열었으나 편집 세션에서 Microsoft 365 로그인이 필요했다. Loop에 게시된 것으로 기록하지 않는다.
